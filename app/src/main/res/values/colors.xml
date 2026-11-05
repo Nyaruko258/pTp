@@ -2,4 +2,8 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="button">#3b4b38</color>
+    <color name="background">#1d211b</color>
+    <color name="font">#bacdb5</color>
+    <color name="line">#10140f</color>
 </resources>
