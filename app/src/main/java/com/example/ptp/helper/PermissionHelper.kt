@@ -12,18 +12,20 @@ import androidx.core.content.ContextCompat
 class PermissionHelper(private  val activity: AppCompatActivity){
     private var pendingOnGranted: (()->Unit)? = null
     private var pendingOnDenied : (()->Unit)? = null
-    private val launcher: ActivityResultLauncher<String> by lazy{
+    /**
+     * 必须在 Activity 进入 STARTED 之前完成注册，所以这里在构造期（onCreate 之前）直接初始化。
+     * 不能用 by lazy：第一次点击时才注册会抛
+     * IllegalStateException: LifecycleOwner ... is attempting to register while current state is RESUMED.
+     */
+    private val launcher: ActivityResultLauncher<String> =
         activity.registerForActivityResult(
             ActivityResultContracts.RequestPermission()
-        ){ granted->
-            if(granted){
-                pendingOnGranted?.invoke()
-            }else{
-                pendingOnDenied?.invoke()
-            }
+        ) { granted ->
+            val onGranted = pendingOnGranted
+            val onDenied = pendingOnDenied
             clearPending()
+            if (granted) onGranted?.invoke() else onDenied?.invoke()
         }
-    }
     private fun clearPending(){
         pendingOnGranted = null
         pendingOnDenied  = null
