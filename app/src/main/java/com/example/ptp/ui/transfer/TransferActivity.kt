@@ -1,0 +1,135 @@
+package com.example.ptp.ui.transfer
+
+import android.Manifest
+import android.os.Build
+import android.os.Bundle
+import android.widget.Button
+import android.widget.EditText
+import android.widget.ProgressBar
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.example.ptp.MyApp
+import com.example.ptp.R
+import com.example.ptp.domain.TransferPlanner
+import com.example.ptp.helper.PermissionHelper
+import com.example.ptp.net.ConnectionState
+import com.example.ptp.ui.common.viewModelFactory
+import kotlinx.coroutines.launch
+
+/**
+ * 传输面板：发文本、发文件（含断点续传）、实时进度、日志。
+ */
+class TransferActivity : AppCompatActivity(R.layout.activity_transfer) {
+
+    private val container by lazy { (application as MyApp).container }
+
+    private val viewModel: TransferViewModel by viewModels {
+        viewModelFactory { TransferViewModel(container) }
+    }
+
+    private val permissionHelper = PermissionHelper(this)
+
+    private val pickFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        viewModel.sendFile(uri)
+    }
+
+    private lateinit var statusView: TextView
+    private lateinit var activeView: TextView
+    private lateinit var progress: ProgressBar
+    private lateinit var input: EditText
+    private lateinit var logView: TextView
+    private lateinit var logScroll: ScrollView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        statusView = findViewById(R.id.transferStatus)
+        activeView = findViewById(R.id.activeInfo)
+        progress = findViewById(R.id.progress)
+        input = findViewById(R.id.messageInput)
+        logView = findViewById(R.id.logView)
+        logScroll = findViewById(R.id.logScroll)
+
+        findViewById<Button>(R.id.back).setOnClickListener { finish() }
+
+        findViewById<Button>(R.id.sendMessage).setOnClickListener {
+            val text = input.text.toString()
+            if (text.isBlank()) return@setOnClickListener
+            viewModel.sendText(text)
+            input.setText("")
+        }
+
+        findViewById<Button>(R.id.sendFile).setOnClickListener {
+            if (!viewModel.isConnected()) {
+                Toast.makeText(this, "还没有连接，先在首页连接设备或开启演示模式", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+            runCatching { pickFile.launch(arrayOf("*/*")) }
+                .onFailure { Toast.makeText(this, "打不开文件选择器", Toast.LENGTH_SHORT).show() }
+        }
+
+        maybeRequestNotificationPermission()
+        observe()
+    }
+
+    private fun maybeRequestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !permissionHelper.isGranted(Manifest.permission.POST_NOTIFICATIONS)
+        ) {
+            // 拒绝也不影响传输，只是看不到前台服务的进度通知
+            permissionHelper.requestNotificationsIfNeeded()
+        }
+    }
+
+    private fun observe() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    viewModel.connection.collect { state ->
+                        statusView.text = when (state) {
+                            is ConnectionState.Idle -> "未连接：回到首页搜索设备，或使用演示模式"
+                            is ConnectionState.Scanning -> "正在搜索…"
+                            is ConnectionState.Connecting -> "正在连接 ${state.peerName}…"
+                            is ConnectionState.Connected ->
+                                "已连接 ${state.peerName}（${if (state.isGroupOwner) "组主" else "组员"}）"
+                            is ConnectionState.Failed -> "连接失败：${state.message}"
+                        }
+                    }
+                }
+                launch {
+                    viewModel.active.collect { active ->
+                        if (active == null) {
+                            progress.progress = 0
+                            activeView.text = ""
+                        } else {
+                            val verb = if (active.receiving) "接收" else "发送"
+                            progress.progress = active.percent
+                            activeView.text = "$verb ${active.name} · ${active.percent}% · " +
+                                    "${TransferPlanner.humanSize(active.transferred)} / " +
+                                    TransferPlanner.humanSize(active.total)
+                        }
+                    }
+                }
+                launch {
+                    viewModel.logs.collect { logs ->
+                        logView.text = logs.joinToString("\n")
+                        logScroll.post { logScroll.fullScroll(ScrollView.FOCUS_DOWN) }
+                    }
+                }
+                launch {
+                    viewModel.messages.collect { message ->
+                        Toast.makeText(this@TransferActivity, message, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
+    }
+}
