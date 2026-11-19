@@ -74,12 +74,17 @@ class TransferController(
     val demoMode: StateFlow<Boolean> = _demoMode.asStateFlow()
 
     private var transfer: P2pTransfer? = null
+    private var demoServer: P2pTransfer? = null
     private var connectedPeer: Peer? = null
     private var serviceRunning = false
 
     fun start() {
         container.appScope.launch {
             container.peerStore.connectionFlow.collect { connection -> onConnectionChanged(connection) }
+        }
+        // 上次退出时开着演示模式的话，启动后恢复
+        if (container.settingsStore.settings.value.demoMode) {
+            startDemo()
         }
     }
 
@@ -131,11 +136,23 @@ class TransferController(
     /** 演示模式：本机 127.0.0.1 起服务端并连接，不需要 P2P/权限也能走通收发。 */
     fun startDemo() {
         if (_demoMode.value) return
-        val t = ensureTransfer()
+        val dir = container.receivedDir().apply { mkdirs() }
         _demoMode.value = true
+
+        // 回环两端必须是两个实例，否则同一个实例会互相覆盖 socket
+        demoServer = P2pTransfer(
+            scope = container.appScope,
+            saveDir = dir,
+            onLog = { message -> log("服务端：$message") },
+            onText = ::onTextReceived,
+            onFileReceived = { file, sha -> onFileReceived(file, sha) },
+            onReceiveProgress = { name, sent, total ->
+                _active.value = ActiveTransfer(name, sent, total, receiving = true)
+            }
+        ).also { it.startServer() }
+
         _connection.value = ConnectionState.Connected(true, "127.0.0.1", "本机演示")
-        t.startServer()
-        t.connectLoopback()
+        ensureTransfer().connectLoopback()
         log("演示模式已开启：数据在本机回环收发")
         startService()
     }
@@ -143,6 +160,8 @@ class TransferController(
     fun stopDemo() {
         if (!_demoMode.value) return
         _demoMode.value = false
+        demoServer?.close()
+        demoServer = null
         transfer?.close()
         transfer = null
         _active.value = null
