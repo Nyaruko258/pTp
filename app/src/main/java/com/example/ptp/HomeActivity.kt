@@ -137,9 +137,6 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
                                 "已连接 ${state.peerName}（${if (state.isGroupOwner) "组主" else "组员"}）"
                             is ConnectionState.Failed -> "连接失败：${state.message}"
                         }
-                        if (state is ConnectionState.Connected) {
-                            startActivity(Intent(this@HomeActivity, TransferActivity::class.java))
-                        }
                     }
                 }
                 launch {
