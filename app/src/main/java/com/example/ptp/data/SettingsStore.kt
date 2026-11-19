@@ -22,12 +22,17 @@ class SettingsStore(context: Context) {
     private val _settings = MutableStateFlow(read())
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
 
-    private fun read(): AppSettings = AppSettings(
-        deviceName = prefs.getString(KEY_NAME, null)?.takeIf { it.isNotBlank() }
-            ?: "pTp-${(1000..9999).random()}",
-        autoAccept = prefs.getBoolean(KEY_AUTO_ACCEPT, true),
-        demoMode = prefs.getBoolean(KEY_DEMO, false)
-    )
+    private fun read(): AppSettings {
+        val stored = prefs.getString(KEY_NAME, null)?.takeIf { it.isNotBlank() }
+        val name = stored ?: "pTp-${(1000..9999).random()}".also {
+            prefs.edit().putString(KEY_NAME, it).apply()
+        }
+        return AppSettings(
+            deviceName = name,
+            autoAccept = prefs.getBoolean(KEY_AUTO_ACCEPT, true),
+            demoMode = prefs.getBoolean(KEY_DEMO, false)
+        )
+    }
 
     private val _favorites = MutableStateFlow(
         prefs.getStringSet(KEY_FAVORITES, emptySet())?.toSet() ?: emptySet()

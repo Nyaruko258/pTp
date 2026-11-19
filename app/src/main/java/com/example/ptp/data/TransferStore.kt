@@ -41,7 +41,17 @@ class TransferStore(
                 if (!file.exists()) emptyList()
                 else parse(file.readText(Charsets.UTF_8))
             }.onSuccess { list ->
-                _records.value = list.sortedByDescending { it.startedAt }
+                // 上次进程被杀时没来得及收尾的记录，标记成失败，避免永远停在“进行中”
+                val normalized = list.map {
+                    if (it.status == Status.RUNNING) {
+                        it.copy(
+                            status = Status.FAILED,
+                            finishedAt = it.finishedAt ?: System.currentTimeMillis(),
+                            error = it.error ?: "上次传输未完成"
+                        )
+                    } else it
+                }
+                _records.value = normalized.sortedByDescending { it.startedAt }
                 _state.value = StoreState.Ready
             }.onFailure { e ->
                 _state.value = StoreState.Error("历史记录读取失败：${e.message}")
