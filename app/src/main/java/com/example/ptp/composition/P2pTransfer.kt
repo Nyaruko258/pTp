@@ -1,5 +1,8 @@
 package com.example.ptp.composition
 
+import com.example.ptp.domain.HashUtil
+import com.example.ptp.domain.TransferPlanner
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -12,10 +15,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.EOFException
 import java.io.File
+import java.io.RandomAccessFile
 import java.net.Inet4Address
 import java.net.InetSocketAddress
 import java.net.NetworkInterface
@@ -24,23 +29,27 @@ import java.net.Socket
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * P2P 组网之后的消息/文件传输（TCP，一条长连接）。
+ * P2P 组网之后的传输通道（一条 TCP 长连接，全双工）。
  *
- * 分组主调用 [startServer]，组员调用 [connect]；连接建立后任意一方都可以
- * 调用 [sendText] / [sendFile]，收到的内容通过构造参数里的回调抛出。
+ * 协议帧（DataStream）：
+ *   TEXT        : len(Int) + UTF-8 文本
+ *   FILE_OFFER  : nameLen + name + size(Long) + shaLen + sha
+ *   FILE_CHUNK  : offset(Long) + len(Int) + bytes
+ *   FILE_DONE   : -
+ *   RESUME      : offset(Long)   ← 接收方告诉发送方从哪个字节续传
  *
- * 帧格式：type(4) + 文件名长度(4) + 文件名(UTF-8) + 数据长度(8) + 数据
- *   type = 1 文本（文件名为空）
- *   type = 2 文件（文件名为原文件名）
+ * 断点续传：接收方把未完成的文件写成 `<name>.part`，重连后根据它的长度回 RESUME(offset)，
+ * 发送方 seek 到该偏移继续发，DONE 后校验 SHA-256 再改成正式文件名。
  */
 class P2pTransfer(
-    private val saveDir: File,
     private val scope: CoroutineScope,
+    private val saveDir: File,
     private val port: Int = DEFAULT_PORT,
     private val onLog: (String) -> Unit = {},
     private val onText: (String) -> Unit = {},
-    private val onFile: (File) -> Unit = {},
-    private val onProgress: (done: Long, total: Long) -> Unit = { _, _ -> }
+    private val onFileReceived: (file: File, sha256: String?) -> Unit = { _, _ -> },
+    private val onSendProgress: (name: String, sent: Long, total: Long) -> Unit = { _, _, _ -> },
+    private val onReceiveProgress: (name: String, received: Long, total: Long) -> Unit = { _, _, _ -> }
 ) {
 
     private val writeLock = Mutex()
@@ -56,13 +65,23 @@ class P2pTransfer(
     private var out: DataOutputStream? = null
 
     @Volatile
+    private var pendingResume: CompletableDeferred<Long>? = null
+
+    /** 接收中的文件状态 */
+    private class Incoming(
+        val name: String,
+        val total: Long,
+        val sha256: String?,
+        val file: RandomAccessFile,
+        var received: Long
+    )
+
+    @Volatile
+    private var incoming: Incoming? = null
+
+    @Volatile
     private var lastProgressAt = 0L
 
-    /**
-     * 组主调用：监听 [port] 等对方连过来（0.0.0.0，所有网卡都能进）。重复调用是安全的。
-     *
-     * 不绑到 p2p 网卡上：模拟器的 Wi-Fi 走 wlan0，只绑 p2p 会让 wlan0 这边连不进来。
-     */
     fun startServer() {
         if (serverJob?.isActive == true) return
         serverJob = scope.launch(Dispatchers.IO) {
@@ -93,14 +112,11 @@ class P2pTransfer(
         }
     }
 
-    /**
-     * 组员调用：先按 P2P 组主地址直连（真机 Wi-Fi Direct），
-     * 连不上再扫描本机所在网段找监听端口（模拟器的共享 Wi-Fi 场景）。
-     */
+    /** 先连 P2P 组主地址；连不上就扫本机 /24 找监听端口（模拟器共享 Wi-Fi 场景）。 */
     fun connect(host: String) {
         if (connectJob?.isActive == true) return
         connectJob = scope.launch(Dispatchers.IO) {
-            repeat(P2P_CONNECT_ATTEMPTS) { attempt ->
+            repeat(P2P_ATTEMPTS) { attempt ->
                 try {
                     attach(openSocket(host))
                     return@launch
@@ -109,12 +125,241 @@ class P2pTransfer(
                     delay(P2P_RETRY_DELAY_MS)
                 }
             }
-            log("P2P 地址 $host 连不上，开始扫描局域网 $port 端口…")
+            log("$host:$port 连不上，扫描局域网…")
             val found = scanLocalSubnet()
-            if (found != null) {
-                attach(found)
-            } else {
-                log("没有找到对端：确认两边都已连接、组主已经在监听")
+            if (found != null) attach(found) else log("没有找到对端，请确认两台设备都点了连接")
+        }
+    }
+
+    fun connectLoopback() {
+        if (connectJob?.isActive == true) return
+        connectJob = scope.launch(Dispatchers.IO) {
+            try {
+                attach(openSocket("127.0.0.1"))
+                log("演示模式：已连到本机 127.0.0.1:$port")
+            } catch (e: Exception) {
+                log("演示模式连接失败：${e.message}")
+            }
+        }
+    }
+
+    fun isConnected(): Boolean = socket?.isConnected == true && out != null
+
+    /** 发一条文本 */
+    suspend fun sendText(text: String): Boolean = withContext(Dispatchers.IO) {
+        val stream = out ?: return@withContext false
+        writeLock.withLock {
+            runCatching {
+                val bytes = text.toByteArray(Charsets.UTF_8)
+                stream.writeInt(TYPE_TEXT)
+                stream.writeInt(bytes.size)
+                stream.write(bytes)
+                stream.flush()
+            }.isSuccess
+        }
+    }
+
+    /** 发一个文件（支持断点续传） */
+    suspend fun sendFile(file: File): Boolean = withContext(Dispatchers.IO) {
+        val stream = out ?: return@withContext false
+        if (!file.isFile) return@withContext false
+
+        val total = file.length()
+        val name = file.name
+        val sha = HashUtil.sha256(file)
+
+        val resume = CompletableDeferred<Long>()
+        pendingResume = resume
+
+        writeLock.withLock {
+            runCatching {
+                val nameBytes = name.toByteArray(Charsets.UTF_8)
+                val shaBytes = (sha ?: "").toByteArray(Charsets.UTF_8)
+                stream.writeInt(TYPE_FILE_OFFER)
+                stream.writeInt(nameBytes.size)
+                stream.write(nameBytes)
+                stream.writeLong(total)
+                stream.writeInt(shaBytes.size)
+                stream.write(shaBytes)
+                stream.flush()
+            }.isSuccess
+        }
+
+        // 等接收方回报续传偏移；超时就从 0 开始
+        val offset = withTimeoutOrNull(RESUME_WAIT_MS) { resume.await() } ?: 0L
+        if (offset > 0L) log("续传 $name：从 ${TransferPlanner.humanSize(offset)} 继续")
+
+        var sent = offset
+        val chunk = TransferPlanner.chunkSize(total)
+        RandomAccessFile(file, "r").use { raf ->
+            raf.seek(offset)
+            val buffer = ByteArray(chunk)
+            while (sent < total) {
+                val read = raf.read(buffer, 0, minOf(buffer.size.toLong(), total - sent).toInt())
+                if (read < 0) break
+                val ok = writeLock.withLock {
+                    runCatching {
+                        stream.writeInt(TYPE_FILE_CHUNK)
+                        stream.writeLong(sent)
+                        stream.writeInt(read)
+                        stream.write(buffer, 0, read)
+                        stream.flush()
+                    }.isSuccess
+                }
+                if (!ok) {
+                    log("发送中断：$name")
+                    return@withContext false
+                }
+                sent += read
+                progress { onSendProgress(name, sent, total) }
+            }
+        }
+
+        val done = writeLock.withLock {
+            runCatching {
+                stream.writeInt(TYPE_FILE_DONE)
+                stream.flush()
+            }.isSuccess
+        }
+        if (done) log("已发送 $name（${TransferPlanner.humanSize(total)}）")
+        done
+    }
+
+    fun close() {
+        serverJob?.cancel()
+        serverJob = null
+        connectJob?.cancel()
+        connectJob = null
+        runCatching { server?.close() }
+        server = null
+        closeConnection()
+    }
+
+    private fun attach(s: Socket) {
+        closeConnection()
+        socket = s
+        out = DataOutputStream(s.getOutputStream().buffered())
+        log("已连接：${s.remoteSocketAddress}")
+        startReadLoop(s)
+    }
+
+    private fun startReadLoop(s: Socket) {
+        readJob = scope.launch(Dispatchers.IO) {
+            var reason = "对端主动断开"
+            try {
+                val input = DataInputStream(s.getInputStream().buffered())
+                while (isActive) {
+                    when (val type = input.readInt()) {
+                        TYPE_TEXT -> {
+                            val len = input.readInt().coerceIn(0, MAX_TEXT_BYTES)
+                            val bytes = ByteArray(len)
+                            input.readFully(bytes)
+                            val text = String(bytes, Charsets.UTF_8)
+                            log("收到消息：$text")
+                            safe { onText(text) }
+                        }
+
+                        TYPE_FILE_OFFER -> {
+                            val nameLen = input.readInt()
+                            require(nameLen in 0..MAX_NAME_BYTES) { "文件名长度异常：$nameLen" }
+                            val nameBytes = ByteArray(nameLen)
+                            input.readFully(nameBytes)
+                            val total = input.readLong()
+                            val shaLen = input.readInt()
+                            require(shaLen in 0..MAX_NAME_BYTES) { "校验串长度异常：$shaLen" }
+                            val shaBytes = ByteArray(shaLen)
+                            input.readFully(shaBytes)
+                            onFileOffer(
+                                name = String(nameBytes, Charsets.UTF_8),
+                                total = total,
+                                sha = String(shaBytes, Charsets.UTF_8)
+                            )
+                        }
+
+                        TYPE_FILE_CHUNK -> {
+                            val offset = input.readLong()
+                            val len = input.readInt()
+                            require(len in 0..MAX_CHUNK_BYTES) { "分块长度异常：$len" }
+                            val bytes = ByteArray(len)
+                            input.readFully(bytes)
+                            onFileChunk(offset, bytes)
+                        }
+
+                        TYPE_FILE_DONE -> onFileDone()
+
+                        TYPE_RESUME -> pendingResume?.complete(input.readLong())
+
+                        else -> throw IllegalStateException("未知帧类型：$type")
+                    }
+                }
+            } catch (e: EOFException) {
+                // 正常关闭
+            } catch (e: Exception) {
+                reason = e.message ?: e.javaClass.simpleName
+                if (isActive) log("接收出错：$reason")
+            } finally {
+                runCatching { incoming?.file?.close() }
+                incoming = null
+                out = null
+                runCatching { s.close() }
+                log("连接已断开（$reason）")
+            }
+        }
+    }
+
+    private suspend fun onFileOffer(name: String, total: Long, sha: String) {
+        val safeName = File(name).name.ifBlank { "received.bin" }
+        saveDir.mkdirs()
+        val part = File(saveDir, "$safeName.part")
+        val existing = if (part.exists()) part.length() else 0L
+        val offset = TransferPlanner.resumeOffset(existing, total)
+        if (offset == 0L) runCatching { part.delete() }
+        val raf = RandomAccessFile(part, "rw").apply { seek(offset) }
+        incoming = Incoming(safeName, total, sha.ifBlank { null }, raf, offset)
+        if (offset > 0) log("续传 $safeName：从 ${TransferPlanner.humanSize(offset)} 继续")
+        sendResume(offset)
+    }
+
+    private fun onFileChunk(offset: Long, bytes: ByteArray) {
+        val current = incoming ?: return
+        if (offset != current.received) {
+            log("分块偏移不匹配（期望 ${current.received}，实际 $offset），丢弃")
+            return
+        }
+        current.file.write(bytes)
+        current.received += bytes.size
+        progress { onReceiveProgress(current.name, current.received, current.total) }
+    }
+
+    private fun onFileDone() {
+        val current = incoming ?: return
+        incoming = null
+        runCatching { current.file.close() }
+        val part = File(saveDir, "${current.name}.part")
+        if (!part.exists()) return
+        val ok = current.sha256 == null || HashUtil.matches(part, current.sha256)
+        if (!ok) {
+            log("校验失败：${current.name} 已保留 .part，下次可续传")
+            return
+        }
+        val target = uniqueFile(current.name)
+        if (part.renameTo(target)) {
+            log("收到文件：${target.name}（${TransferPlanner.humanSize(current.total)}）")
+            safe { onFileReceived(target, current.sha256) }
+        } else {
+            log("保存文件失败：${target.absolutePath}")
+        }
+    }
+
+    private fun sendResume(offset: Long) {
+        val stream = out ?: return
+        scope.launch(Dispatchers.IO) {
+            writeLock.withLock {
+                runCatching {
+                    stream.writeInt(TYPE_RESUME)
+                    stream.writeLong(offset)
+                    stream.flush()
+                }
             }
         }
     }
@@ -125,7 +370,6 @@ class P2pTransfer(
         return s
     }
 
-    /** 并发扫描本机所在 /24 网段，谁在监听 [port] 就是谁。 */
     private suspend fun scanLocalSubnet(): Socket? = coroutineScope {
         val hosts = localSubnetHosts()
         val found = AtomicReference<Socket?>(null)
@@ -147,7 +391,6 @@ class P2pTransfer(
         found.get()
     }
 
-    /** 本机所有 IPv4 网卡所在 /24 的主机地址（排除自己）。 */
     private fun localSubnetHosts(): List<String> {
         val hosts = LinkedHashSet<String>()
         runCatching {
@@ -158,8 +401,8 @@ class P2pTransfer(
                         .filterIsInstance<Inet4Address>()
                         .filter { !it.isLoopbackAddress }
                         .forEach { addr ->
-                            val bytes = addr.address
-                            val prefix = "${bytes[0].toInt() and 0xFF}.${bytes[1].toInt() and 0xFF}.${bytes[2].toInt() and 0xFF}"
+                            val b = addr.address
+                            val prefix = "${b[0].toInt() and 0xFF}.${b[1].toInt() and 0xFF}.${b[2].toInt() and 0xFF}"
                             for (i in 1..254) {
                                 val host = "$prefix.$i"
                                 if (host != addr.hostAddress) hosts.add(host)
@@ -168,136 +411,6 @@ class P2pTransfer(
                 }
         }
         return hosts.toList()
-    }
-
-    /** 发一条文本；没连上或写失败返回 false。 */
-    suspend fun sendText(text: String): Boolean = withContext(Dispatchers.IO) {
-        val stream = out ?: return@withContext false
-        writeLock.withLock {
-            runCatching {
-                val bytes = text.toByteArray(Charsets.UTF_8)
-                stream.writeInt(TYPE_TEXT)
-                stream.writeInt(0)
-                stream.writeLong(bytes.size.toLong())
-                stream.write(bytes)
-                stream.flush()
-            }.isSuccess
-        }
-    }
-
-    /** 发一个文件；没连上或读写出错返回 false。 */
-    suspend fun sendFile(file: File): Boolean = withContext(Dispatchers.IO) {
-        val stream = out ?: return@withContext false
-        if (!file.isFile) return@withContext false
-        writeLock.withLock {
-            runCatching {
-                val nameBytes = file.name.toByteArray(Charsets.UTF_8)
-                val total = file.length()
-                stream.writeInt(TYPE_FILE)
-                stream.writeInt(nameBytes.size)
-                stream.write(nameBytes)
-                stream.writeLong(total)
-
-                file.inputStream().buffered().use { input ->
-                    val buffer = ByteArray(BUFFER_SIZE)
-                    var sent = 0L
-                    while (true) {
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        stream.write(buffer, 0, read)
-                        sent += read
-                        progress(sent, total)
-                    }
-                }
-                stream.flush()
-                log("已发送 ${file.name}（${formatSize(total)}）")
-            }.isSuccess
-        }
-    }
-
-    fun close() {
-        serverJob?.cancel()
-        serverJob = null
-        connectJob?.cancel()
-        connectJob = null
-        runCatching { server?.close() }
-        server = null
-        closeConnection()
-    }
-
-    /** 当前是否已经连上。 */
-    fun isConnected(): Boolean = socket?.isConnected == true && out != null
-
-    private fun attach(s: Socket) {
-        closeConnection()
-        socket = s
-        out = DataOutputStream(s.getOutputStream().buffered())
-        log("已连接：${s.remoteSocketAddress}")
-        startReadLoop(s)
-    }
-
-    private fun startReadLoop(s: Socket) {
-        readJob = scope.launch(Dispatchers.IO) {
-            var reason = "对端主动断开"
-            try {
-                val input = DataInputStream(s.getInputStream().buffered())
-                while (isActive) {
-                    val type = input.readInt()
-                    val nameLength = input.readInt()
-                    require(nameLength in 0..MAX_NAME_BYTES) { "文件名长度异常：$nameLength" }
-                    val nameBytes = ByteArray(nameLength)
-                    input.readFully(nameBytes)
-                    val size = input.readLong()
-                    require(size >= 0) { "数据长度异常：$size" }
-
-                    when (type) {
-                        TYPE_TEXT -> {
-                            require(size <= MAX_TEXT_BYTES) { "文本过长：$size" }
-                            val bytes = ByteArray(size.toInt())
-                            input.readFully(bytes)
-                            val text = String(bytes, Charsets.UTF_8)
-                            log("收到消息：$text")
-                            safeCall { onText(text) }
-                        }
-
-                        TYPE_FILE -> {
-                            val rawName = String(nameBytes, Charsets.UTF_8)
-                            val target = receiveFile(input, rawName, size)
-                            log("收到文件：${target.name}（${formatSize(size)}）")
-                            safeCall { onFile(target) }
-                        }
-
-                        else -> throw IllegalStateException("未知帧类型：$type")
-                    }
-                }
-            } catch (e: EOFException) {
-                // 正常关闭
-            } catch (e: Exception) {
-                reason = e.message ?: e.javaClass.simpleName
-                if (isActive) log("接收出错：$reason")
-            } finally {
-                out = null
-                runCatching { s.close() }
-                log("连接已断开（$reason）")
-            }
-        }
-    }
-
-    private fun receiveFile(input: DataInputStream, rawName: String, size: Long): File {
-        saveDir.mkdirs()
-        val target = uniqueFile(rawName)
-        target.outputStream().buffered().use { fileOut ->
-            val buffer = ByteArray(BUFFER_SIZE)
-            var received = 0L
-            while (received < size) {
-                val read = input.read(buffer, 0, minOf(buffer.size.toLong(), size - received).toInt())
-                if (read < 0) throw EOFException("文件数据不完整")
-                fileOut.write(buffer, 0, read)
-                received += read
-                progress(received, size)
-            }
-        }
-        return target
     }
 
     private fun uniqueFile(rawName: String): File {
@@ -317,47 +430,46 @@ class P2pTransfer(
     private fun closeConnection() {
         readJob?.cancel()
         readJob = null
+        runCatching { incoming?.file?.close() }
+        incoming = null
         runCatching { out?.close() }
         runCatching { socket?.close() }
         out = null
         socket = null
     }
 
-    private fun progress(done: Long, total: Long) {
+    private fun progress(block: () -> Unit) {
         val now = System.currentTimeMillis()
-        if (done == total || now - lastProgressAt >= PROGRESS_INTERVAL_MS) {
+        if (now - lastProgressAt >= PROGRESS_INTERVAL_MS) {
             lastProgressAt = now
-            safeCall { onProgress(done, total) }
+            safe(block)
         }
     }
 
-    private fun log(message: String) {
-        safeCall { onLog(message) }
-    }
+    private fun log(message: String) = safe { onLog(message) }
 
-    private inline fun safeCall(block: () -> Unit) {
+    private inline fun safe(block: () -> Unit) {
         runCatching(block)
-    }
-
-    private fun formatSize(bytes: Long): String = when {
-        bytes >= 1024 * 1024 -> String.format("%.1f MB", bytes / 1024.0 / 1024.0)
-        bytes >= 1024 -> String.format("%.1f KB", bytes / 1024.0)
-        else -> "$bytes B"
     }
 
     companion object {
         const val DEFAULT_PORT = 8894
 
         private const val TYPE_TEXT = 1
-        private const val TYPE_FILE = 2
-        private const val BUFFER_SIZE = 64 * 1024
-        private const val MAX_NAME_BYTES = 512
+        private const val TYPE_FILE_OFFER = 2
+        private const val TYPE_FILE_CHUNK = 3
+        private const val TYPE_FILE_DONE = 4
+        private const val TYPE_RESUME = 5
+
         private const val MAX_TEXT_BYTES = 1024 * 1024
+        private const val MAX_NAME_BYTES = 512
+        private const val MAX_CHUNK_BYTES = 512 * 1024
+
         private const val CONNECT_TIMEOUT_MS = 2000
-        /** 先按 P2P 组主地址试几次，失败再扫局域网 */
-        private const val P2P_CONNECT_ATTEMPTS = 2
+        private const val P2P_ATTEMPTS = 2
         private const val P2P_RETRY_DELAY_MS = 300L
         private const val SCAN_TIMEOUT_MS = 250
-        private const val PROGRESS_INTERVAL_MS = 100L
+        private const val RESUME_WAIT_MS = 15_000L
+        private const val PROGRESS_INTERVAL_MS = 80L
     }
 }
