@@ -1,260 +1,200 @@
 package com.example.ptp
 
-import android.annotation.SuppressLint
-import android.net.ConnectivityManager
-import android.net.Uri
-import android.os.Build
+import android.Manifest
+import android.content.Intent
 import android.os.Bundle
-import android.provider.OpenableColumns
+import android.view.View
 import android.widget.Button
-import android.widget.EditText
-import android.widget.ProgressBar
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.example.ptp.composition.P2pTransfer
 import com.example.ptp.composition.PeerAdapter
-import com.example.ptp.helper.P2pHelper
 import com.example.ptp.helper.PermissionHelper
 import com.example.ptp.`object`.P2pReceiver
-import kotlinx.coroutines.Dispatchers
+import com.example.ptp.net.ConnectionState
+import com.example.ptp.ui.common.StateOverlay
+import com.example.ptp.ui.common.viewModelFactory
+import com.example.ptp.ui.history.HistoryActivity
+import com.example.ptp.ui.home.HomeViewModel
+import com.example.ptp.ui.settings.SettingsActivity
+import com.example.ptp.ui.transfer.TransferActivity
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
+/**
+ * 首页：设备发现列表（按推荐分排序）→ 连接 → 进入传输面板。
+ * 列表支持 加载中 / 空 / 错误 三种状态。
+ */
 class HomeActivity : AppCompatActivity(R.layout.activity_home) {
+
+    private val container by lazy { (application as MyApp).container }
+
+    private val viewModel: HomeViewModel by viewModels {
+        viewModelFactory { HomeViewModel(container) }
+    }
+
     private val permissionHelper = PermissionHelper(this)
-    private val p2pHelper = P2pHelper(this)
-    private lateinit var p2pReceiver: P2pReceiver
-    private lateinit var transfer: P2pTransfer
+
+    private val peerAdapter = PeerAdapter(
+        onConnect = { peer -> viewModel.connect(peer) },
+        onToggleFavorite = { peer -> viewModel.toggleFavorite(peer) }
+    )
 
     private lateinit var statusView: TextView
-    private lateinit var logView: TextView
-    private lateinit var logScroll: ScrollView
-    private lateinit var inputView: EditText
-    private lateinit var progressBar: ProgressBar
+    private lateinit var overlay: StateOverlay
+    private lateinit var banner: View
+    private var p2pReceiver: P2pReceiver? = null
 
-    private val peerAdapter = PeerAdapter { peer ->
-        permissionHelper.ensureP2pPermission(onGranted = { p2pHelper.connect(peer) })
-    }
-
-    // 用系统文件选择器，不需要存储权限
-    private val pickFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) return@registerForActivityResult
-        lifecycleScope.launch {
-            val file = withContext(Dispatchers.IO) { copyToCache(uri) }
-            if (file == null) {
-                log("读取所选文件失败")
-                return@launch
-            }
-            log("准备发送：${file.name}（${formatSize(file.length())}）")
-            val ok = transfer.sendFile(file)
-            progressBar.visibility = ProgressBar.INVISIBLE
-            if (!ok) log("发送失败：未连接或读取出错")
-        }
-    }
-
-    @SuppressLint("MissingPermission", "UseCompatLoadingForDrawables")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        p2pHelper.init()
 
-        val manager = p2pHelper.manager
-        val channel = p2pHelper.channel
-        if (manager == null || channel == null) {
-            Toast.makeText(this, "本机不支持 Wi-Fi Direct", Toast.LENGTH_LONG).show()
-            finish()
-            return
+        statusView = findViewById(R.id.connectionStatus)
+        overlay = findViewById(R.id.stateOverlay)
+        banner = findViewById(R.id.permissionBanner)
+
+        findViewById<TextView>(R.id.deviceName).text = "本机：${container.settingsStore.settings.value.deviceName}"
+
+        val list = findViewById<RecyclerView>(R.id.peerList)
+        list.layoutManager = LinearLayoutManager(this)
+        list.adapter = peerAdapter
+        list.addItemDecoration(DividerItemDecoration(this, DividerItemDecoration.VERTICAL))
+
+        findViewById<Button>(R.id.scan).setOnClickListener { startScan() }
+        findViewById<Button>(R.id.openTransfer).setOnClickListener {
+            startActivity(Intent(this, TransferActivity::class.java))
         }
-        p2pReceiver = P2pReceiver(manager, channel)
-
-        statusView = findViewById(R.id.status)
-        logView = findViewById(R.id.log)
-        logScroll = findViewById(R.id.logScroll)
-        inputView = findViewById(R.id.input)
-        progressBar = findViewById(R.id.progress)
-
-        transfer = P2pTransfer(
-            saveDir = File(getExternalFilesDir(null), "received"),
-            scope = lifecycleScope,
-            onLog = { message -> runOnUiThread { log(message) } },
-            onText = { text -> runOnUiThread { log("对方: $text") } },
-            onFile = { file ->
-                runOnUiThread {
-                    progressBar.visibility = ProgressBar.INVISIBLE
-                    log("文件已保存: ${file.absolutePath}")
-                }
-            },
-            onProgress = { done, total ->
-                runOnUiThread {
-                    progressBar.visibility = ProgressBar.VISIBLE
-                    progressBar.progress = if (total <= 0L) 0 else ((done * 100) / total).toInt()
-                }
-            }
-        )
-
-        findViewById<Button>(R.id.search).setOnClickListener {
-            permissionHelper.ensureP2pPermission(onGranted = { p2pHelper.discoverPeers() })
+        findViewById<Button>(R.id.openHistory).setOnClickListener {
+            startActivity(Intent(this, HistoryActivity::class.java))
         }
-        findViewById<Button>(R.id.sendText).setOnClickListener { sendCurrentText() }
-        findViewById<Button>(R.id.pickFile).setOnClickListener { pickFileToSend() }
-
-        val recyclerView = findViewById<RecyclerView>(R.id.PeerView)
-        recyclerView.layoutManager = LinearLayoutManager(this)
-        recyclerView.adapter = peerAdapter
-        recyclerView.addItemDecoration(
-            DividerItemDecoration(this, DividerItemDecoration.VERTICAL).apply {
-                setDrawable(ContextCompat.getDrawable(this@HomeActivity, R.drawable.divider_2dp)!!)
+        findViewById<Button>(R.id.openSettings).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+        findViewById<Button>(R.id.grantPermission).setOnClickListener {
+            permissionHelper.requestNearbyDevices { granted ->
+                updatePermissionBanner()
+                if (granted) viewModel.scan()
+                else Toast.makeText(this, "仍可在设置页开启，或使用演示模式", Toast.LENGTH_LONG).show()
             }
-        )
+        }
+        findViewById<Button>(R.id.useDemo).setOnClickListener { startDemoMode() }
 
-        // Activity 重建时可能已经连着但没有新的广播，主动查一次连接状态
-        p2pHelper.refreshConnection()
+        // 权限被永久拒绝时的替代方案
+        banner.setOnLongClickListener {
+            permissionHelper.openAppSettings()
+            true
+        }
 
+        setupReceiver()
+        observe()
+
+        if (!container.p2pHelper.isSupported()) {
+            overlay.showError("本机不支持 Wi-Fi Direct，可使用演示模式体验收发", "进入演示模式") {
+                startDemoMode()
+            }
+        }
+    }
+
+    private fun setupReceiver() {
+        val helper = container.p2pHelper
+        val manager = helper.manager
+        val channel = helper.channel
+        if (manager != null && channel != null) {
+            p2pReceiver = P2pReceiver(manager, channel)
+        }
+    }
+
+    private fun observe() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
-                    MyApp.instance.p2pContainer.store.peerFlow.collect { peerAdapter.submitList(it) }
+                    viewModel.ranked.collect { ranked ->
+                        peerAdapter.submitList(ranked)
+                        if (ranked.isEmpty()) {
+                            val state = viewModel.connection.value
+                            if (state is ConnectionState.Scanning) {
+                                overlay.showLoading("正在搜索附近设备…")
+                            } else {
+                                overlay.showEmpty("还没有发现设备", "搜索设备") { startScan() }
+                            }
+                        } else {
+                            overlay.hide()
+                        }
+                    }
                 }
                 launch {
-                    MyApp.instance.p2pContainer.store.connectionFlow.collect { conn ->
-                        if (conn?.groupFormed != true) {
-                            statusView.text = "未连接"
-                            transfer.close()
-                            return@collect
+                    viewModel.connection.collect { state ->
+                        statusView.text = when (state) {
+                            is ConnectionState.Idle -> "未连接"
+                            is ConnectionState.Scanning -> "正在搜索…"
+                            is ConnectionState.Connecting -> "正在连接 ${state.peerName}…"
+                            is ConnectionState.Connected ->
+                                "已连接 ${state.peerName}（${if (state.isGroupOwner) "组主" else "组员"}）"
+                            is ConnectionState.Failed -> "连接失败：${state.message}"
                         }
-                        val role = if (conn.isGroupOwner) "组主" else "组员"
-                        statusView.text = "已连接（$role）：${conn.groupOwnerAddress}"
-                        bindWifiNetworkForTransfer()
-                        if (conn.isGroupOwner) {
-                            transfer.startServer()
-                        } else {
-                            conn.groupOwnerAddress?.let { transfer.connect(it) }
+                        if (state is ConnectionState.Connected) {
+                            startActivity(Intent(this@HomeActivity, TransferActivity::class.java))
                         }
+                    }
+                }
+                launch {
+                    viewModel.settings.collect { settings ->
+                        findViewById<TextView>(R.id.deviceName).text = "本机：${settings.deviceName}"
                     }
                 }
             }
         }
-
-        log("点「Search」搜索设备，点列表里的设备建立连接")
     }
 
-    private fun sendCurrentText() {
-        val text = inputView.text.toString().trim()
-        if (text.isEmpty()) return
-        if (!transfer.isConnected()) {
-            log("还没有连接，先搜索并连接设备")
+    private fun startScan() {
+        if (!permissionHelper.isGranted(Manifest.permission.NEARBY_WIFI_DEVICES)) {
+            banner.visibility = View.VISIBLE
+            permissionHelper.requestNearbyDevices { granted ->
+                updatePermissionBanner()
+                if (granted) {
+                    viewModel.scan()
+                } else {
+                    overlay.showEmpty("没有搜索权限，可以用演示模式在本机体验收发", "演示模式") {
+                        startDemoMode()
+                    }
+                }
+            }
             return
         }
-        lifecycleScope.launch {
-            if (transfer.sendText(text)) {
-                log("我: $text")
-                inputView.setText("")
-            } else {
-                log("发送失败")
-            }
-        }
+        banner.visibility = View.GONE
+        overlay.showLoading("正在搜索附近设备…")
+        viewModel.scan()
     }
 
-    private fun pickFileToSend() {
-        if (!transfer.isConnected()) {
-            log("还没有连接，先搜索并连接设备")
-            return
-        }
-        runCatching { pickFile.launch(arrayOf("*/*")) }
-            .onFailure { log("打不开文件选择器：${it.message}") }
+    private fun startDemoMode() {
+        viewModel.startDemo()
+        startActivity(Intent(this, TransferActivity::class.java))
     }
 
-    /**
-     * 模拟器上 App 的默认网络是蜂窝（eth0），走的不是和另一台模拟器共享的 wlan0，
-     * 所以这里把进程显式切到 Wi-Fi 网络。真机不切，保持 Wi-Fi Direct 的默认行为。
-     */
-    private fun bindWifiNetworkForTransfer() {
-        if (!isProbablyEmulator()) return
-        val cm = getSystemService(ConnectivityManager::class.java) ?: return
-        val wifi = runCatching {
-            cm.allNetworks.firstOrNull { network ->
-                cm.getLinkProperties(network)?.interfaceName == "wlan0"
-            }
-        }.getOrNull() ?: return
-        val bound = runCatching { cm.bindProcessToNetwork(wifi) }.getOrDefault(false)
-        log(if (bound) "已把进程切到 Wi-Fi(wlan0) 网络" else "切换 Wi-Fi 网络失败")
-    }
-
-    private fun isProbablyEmulator(): Boolean =
-        Build.FINGERPRINT.startsWith("generic") ||
-                Build.FINGERPRINT.contains("emulator") ||
-                Build.MODEL.contains("sdk_gphone") ||
-                Build.HARDWARE.contains("ranchu") ||
-                Build.HARDWARE.contains("goldfish")
-
-    private fun log(message: String) {
-        val time = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
-        logView.append("[$time] $message\n")
-        logScroll.post { logScroll.fullScroll(ScrollView.FOCUS_DOWN) }
-    }
-
-    /** 把选中的 content:// 复制到缓存目录，拿到一个真实的 File 再发。 */
-    private fun copyToCache(uri: Uri): File? = runCatching {
-        val name = queryDisplayName(uri)?.takeIf { it.isNotBlank() } ?: "shared_file"
-        val dir = File(cacheDir, "outgoing").apply { mkdirs() }
-        val target = File(dir, File(name).name)
-        contentResolver.openInputStream(uri)!!.use { input ->
-            target.outputStream().use { output -> input.copyTo(output) }
-        }
-        target
-    }.getOrNull()
-
-    private fun queryDisplayName(uri: Uri): String? {
-        var name: String? = null
-        runCatching {
-            contentResolver.query(
-                uri,
-                arrayOf(OpenableColumns.DISPLAY_NAME),
-                null,
-                null,
-                null
-            )?.use { cursor ->
-                if (cursor.moveToFirst()) name = cursor.getString(0)
-            }
-        }
-        return name
-    }
-
-    private fun formatSize(bytes: Long): String = when {
-        bytes >= 1024 * 1024 -> String.format(Locale.US, "%.1f MB", bytes / 1024.0 / 1024.0)
-        bytes >= 1024 -> String.format(Locale.US, "%.1f KB", bytes / 1024.0)
-        else -> "$bytes B"
+    private fun updatePermissionBanner() {
+        banner.visibility =
+            if (permissionHelper.isGranted(Manifest.permission.NEARBY_WIFI_DEVICES)) View.GONE
+            else View.VISIBLE
     }
 
     override fun onStart() {
         super.onStart()
-        if (::p2pReceiver.isInitialized) {
-            registerReceiver(p2pReceiver, p2pReceiver.intentFilter, RECEIVER_EXPORTED)
-        }
+        p2pReceiver?.let { registerReceiver(it, it.intentFilter, RECEIVER_EXPORTED) }
+        viewModel.refreshPermissionIndependentState()
     }
 
     override fun onStop() {
-        if (::p2pReceiver.isInitialized) {
-            unregisterReceiver(p2pReceiver)
-        }
+        p2pReceiver?.let { unregisterReceiver(it) }
         super.onStop()
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-        if (::transfer.isInitialized) transfer.close()
+    override fun onResume() {
+        super.onResume()
+        updatePermissionBanner()
     }
 }

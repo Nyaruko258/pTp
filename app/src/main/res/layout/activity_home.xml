@@ -5,94 +5,142 @@
     android:background="@color/background"
     android:fitsSystemWindows="true"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:padding="14dp">
 
-    <Button
-        android:id="@+id/search"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:backgroundTint="@color/button"
-        android:text="@string/search"
-        android:textSize="@dimen/small_size" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/PeerView"
-        android:layout_width="match_parent"
-        android:layout_height="140dp"
-        android:layout_marginTop="8dp" />
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="pTp 局域网互传"
+            android:textColor="@color/font"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/openHistory"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:backgroundTint="@color/button"
+            android:text="历史"
+            android:textColor="@color/font" />
+
+        <Button
+            android:id="@+id/openSettings"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:backgroundTint="@color/button"
+            android:text="设置"
+            android:textColor="@color/font" />
+    </LinearLayout>
 
     <TextView
-        android:id="@+id/status"
+        android:id="@+id/deviceName"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingVertical="8dp"
-        android:text="未连接"
+        android:layout_marginTop="4dp"
+        android:alpha="0.75"
         android:textColor="@color/font"
-        android:textSize="16sp" />
+        android:textSize="13sp" />
 
     <LinearLayout
+        android:id="@+id/permissionBanner"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:layout_marginTop="8dp"
+        android:background="@color/line"
+        android:orientation="vertical"
+        android:padding="10dp"
+        android:visibility="gone">
 
-        <EditText
-            android:id="@+id/input"
-            android:layout_width="0dp"
+        <TextView
+            android:id="@+id/permissionText"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:hint="@string/input_hint"
-            android:importantForAutofill="no"
-            android:inputType="text"
+            android:text="没有「附近设备」权限，无法搜索设备。"
             android:textColor="@color/font"
-            android:textColorHint="#99BACDB5" />
+            android:textSize="13sp" />
 
-        <Button
-            android:id="@+id/sendText"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:backgroundTint="@color/button"
-            android:text="@string/send" />
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/grantPermission"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:backgroundTint="@color/button"
+                android:text="去授权"
+                android:textColor="@color/font" />
+
+            <Button
+                android:id="@+id/useDemo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:backgroundTint="@color/button"
+                android:text="用演示模式"
+                android:textColor="@color/font" />
+        </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
+        <TextView
+            android:id="@+id/connectionStatus"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="未连接"
+            android:textColor="@color/font"
+            android:textSize="15sp" />
+
         <Button
-            android:id="@+id/pickFile"
+            android:id="@+id/scan"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:backgroundTint="@color/button"
-            android:text="@string/pick_file" />
+            android:text="搜索设备"
+            android:textColor="@color/font" />
 
-        <ProgressBar
-            android:id="@+id/progress"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="0dp"
+        <Button
+            android:id="@+id/openTransfer"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_weight="1"
-            android:max="100"
-            android:visibility="invisible" />
+            android:layout_marginStart="6dp"
+            android:backgroundTint="@color/button"
+            android:text="传输"
+            android:textColor="@color/font" />
     </LinearLayout>
 
-    <ScrollView
-        android:id="@+id/logScroll"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="8dp"
         android:layout_weight="1">
 
-        <TextView
-            android:id="@+id/log"
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/peerList"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textColor="@color/font"
-            android:textIsSelectable="true"
-            android:textSize="13sp" />
-    </ScrollView>
+            android:layout_height="match_parent" />
+
+        <com.example.ptp.ui.common.StateOverlay
+            android:id="@+id/stateOverlay"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </FrameLayout>
 
 </LinearLayout>
