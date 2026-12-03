@@ -295,6 +295,8 @@ class P2pTransfer(
 
         if (encryptionEnabled) {
             keyPair = Crypto.generateKeyPair()
+            // 握手阶段设读超时，避免对端不确认配对时无限阻塞
+            s.soTimeout = PAIR_TIMEOUT_MS
             val pub = keyPair!!.public.encoded
             val stream = DataOutputStream(rawOut)
             runCatching {
@@ -409,6 +411,7 @@ class P2pTransfer(
     /** 双方都确认后，用共享密钥派生的 AES-CTR 流替换明文流 */
     private fun enableEncryption() {
         val secret = sharedSecret ?: return
+        socket?.soTimeout = 0 // 握手完成，恢复无限超时
         val key = Crypto.deriveAesKey(secret)
         val (myDir, peerDir) = if (isServerSide) {
             Crypto.DIRECTION_A to Crypto.DIRECTION_B
@@ -628,6 +631,7 @@ class P2pTransfer(
         private const val MAX_NAME_BYTES = 512
         private const val MAX_CHUNK_BYTES = 512 * 1024
         private const val MAX_KEY_BYTES = 2048
+        private const val PAIR_TIMEOUT_MS = 60_000
 
         private const val CONNECT_TIMEOUT_MS = 2000
         private const val P2P_ATTEMPTS = 2

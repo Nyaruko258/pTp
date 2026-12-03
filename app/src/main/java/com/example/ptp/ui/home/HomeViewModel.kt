@@ -29,6 +29,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     val connection: StateFlow<ConnectionState> = container.controller.connection
     val settings: StateFlow<AppSettings> = container.settingsStore.settings
     val demoMode: StateFlow<Boolean> = container.controller.demoMode
+    val pairCode: StateFlow<String?> = container.controller.pairCode
+    val paired: StateFlow<Boolean> = container.controller.paired
 
     fun scan() = container.controller.discover()
 
@@ -39,6 +41,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     fun disconnect() = container.controller.disconnect()
 
     fun startDemo() = container.controller.startDemo()
+
+    fun confirmPairing() = container.controller.confirmPairing()
 
     fun refreshPermissionIndependentState() {
         container.p2pHelper.refreshConnection()

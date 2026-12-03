@@ -8,6 +8,7 @@ import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.viewModels
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -50,6 +51,7 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
     private lateinit var overlay: StateOverlay
     private lateinit var banner: View
     private var p2pReceiver: P2pReceiver? = null
+    private var pairDialogShowing = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -144,8 +146,28 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
                         findViewById<TextView>(R.id.deviceName).text = "本机：${settings.deviceName}"
                     }
                 }
+                launch {
+                    viewModel.pairCode.collect { code ->
+                        if (code == null) {
+                            pairDialogShowing = false
+                        } else if (viewModel.connection.value is ConnectionState.Connected && !pairDialogShowing) {
+                            pairDialogShowing = true
+                            showPairDialog(code)
+                        }
+                    }
+                }
             }
         }
+    }
+
+    private fun showPairDialog(code: String) {
+        AlertDialog.Builder(this)
+            .setTitle("核对配对码")
+            .setMessage("请确认两台设备显示相同的 6 位配对码：\n\n$code\n\n一致则点「确认」，不一致请断开重连。")
+            .setPositiveButton("确认") { _, _ -> viewModel.confirmPairing() }
+            .setNegativeButton("取消") { _, _ -> viewModel.disconnect() }
+            .setCancelable(false)
+            .show()
     }
 
     private fun startScan() {
