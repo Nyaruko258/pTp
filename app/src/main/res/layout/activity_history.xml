@@ -40,6 +40,15 @@
             android:textColor="@color/font" />
     </LinearLayout>
 
+    <TextView
+        android:id="@+id/statsSummary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:textColor="@color/font"
+        android:textSize="13sp"
+        android:visibility="gone" />
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
