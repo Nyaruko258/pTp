@@ -120,6 +120,7 @@ class TransferStore(
                     put("sha256", r.sha256 ?: JSONObject.NULL)
                     put("error", r.error ?: JSONObject.NULL)
                     put("textContent", r.textContent ?: JSONObject.NULL)
+                    put("resumedBytes", r.resumedBytes)
                 }
             )
         }
@@ -145,7 +146,8 @@ class TransferStore(
                     finishedAt = if (o.isNull("finishedAt")) null else o.optLong("finishedAt"),
                     sha256 = if (o.isNull("sha256")) null else o.optString("sha256"),
                     error = if (o.isNull("error")) null else o.optString("error"),
-                    textContent = if (o.isNull("textContent")) null else o.optString("textContent")
+                    textContent = if (o.isNull("textContent")) null else o.optString("textContent"),
+                    resumedBytes = o.optLong("resumedBytes")
                 )
             }.getOrNull()
         }

@@ -41,16 +41,17 @@ class P2pTransferTest {
             scope = scope,
             saveDir = serverDir,
             port = port,
+            encryptionEnabled = false,
             onText = {
                 receivedText.set(it)
                 textLatch.countDown()
             },
-            onFileReceived = { file, _ ->
+            onFileReceived = { file, _, _ ->
                 receivedFile.set(file)
                 fileLatch.countDown()
             }
         )
-        val client = P2pTransfer(scope = scope, saveDir = clientDir, port = port)
+        val client = P2pTransfer(scope = scope, saveDir = clientDir, port = port, encryptionEnabled = false)
 
         server.startServer()
         client.connect("127.0.0.1")
@@ -65,7 +66,7 @@ class P2pTransferTest {
         val payload = ByteArray(256 * 1024).also { Random(42).nextBytes(it) }
         source.writeBytes(payload)
 
-        assertTrue(runBlocking { client.sendFile(source) })
+        assertTrue(runBlocking { client.sendFile(source).ok })
         assertTrue("没有收到文件", fileLatch.await(20, TimeUnit.SECONDS))
 
         val saved = receivedFile.get()
@@ -90,10 +91,11 @@ class P2pTransferTest {
             scope = scope,
             saveDir = serverDir,
             port = port,
+            encryptionEnabled = false,
             shouldAccept = { _, _ -> false },
-            onFileReceived = { _, _ -> fileLatch.countDown() }
+            onFileReceived = { _, _, _ -> fileLatch.countDown() }
         )
-        val client = P2pTransfer(scope = scope, saveDir = clientDir, port = port)
+        val client = P2pTransfer(scope = scope, saveDir = clientDir, port = port, encryptionEnabled = false)
 
         server.startServer()
         client.connect("127.0.0.1")
@@ -103,7 +105,7 @@ class P2pTransferTest {
         source.writeBytes(ByteArray(1024) { 1 })
 
         // 接收方拒绝后发送方返回 false，且不会触发 onFileReceived、不落盘
-        assertFalse(runBlocking { client.sendFile(source) })
+        assertFalse(runBlocking { client.sendFile(source).ok })
         assertFalse("不应触发文件接收回调", fileLatch.await(2, TimeUnit.SECONDS))
         assertEquals(0, serverDir.listFiles()?.size ?: 0)
 

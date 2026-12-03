@@ -83,9 +83,15 @@ class TransferDetailActivity : AppCompatActivity(R.layout.activity_transfer_deta
         findViewById<TextView>(R.id.detailPeer).text =
             "对端：${record.peerName.ifBlank { "未知" }}（${record.peerAddress}）"
         findViewById<TextView>(R.id.detailFile).text = "内容：${record.fileName}"
+
+        val resumeInfo = if (record.resumedBytes > 0) {
+            " · 断点续传：从 ${record.resumePercent}% 起（已续 ${TransferPlanner.humanSize(record.resumedBytes)}）"
+        } else ""
+
         findViewById<TextView>(R.id.detailSize).text =
             "大小：${TransferPlanner.humanSize(record.sizeBytes)}" +
-                    if (record.status == Status.RUNNING) " · 已传 ${TransferPlanner.humanSize(record.transmittedBytes)}" else ""
+                    if (record.status == Status.RUNNING) " · 已传 ${TransferPlanner.humanSize(record.transmittedBytes)}" else "" +
+                    resumeInfo
         findViewById<TextView>(R.id.detailTime).text =
             "时间：${timeFormat.format(Date(record.startedAt))} · 耗时 ${TransferPlanner.humanDuration(record.durationMs)}"
         findViewById<TextView>(R.id.detailDirection).text =
