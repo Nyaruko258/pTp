@@ -8,6 +8,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -75,6 +76,39 @@ class P2pTransferTest {
         server.close()
         client.close()
         scope.cancel()
+    }
+
+    @Test(timeout = 60_000)
+    fun fileRejectedWhenShouldAcceptFalse() {
+        val port = 18996
+        val serverDir = Files.createTempDirectory("ptp-reject-server").toFile()
+        val clientDir = Files.createTempDirectory("ptp-reject-client").toFile()
+
+        val fileLatch = CountDownLatch(1)
+
+        val server = P2pTransfer(
+            scope = scope,
+            saveDir = serverDir,
+            port = port,
+            shouldAccept = { _, _ -> false },
+            onFileReceived = { _, _ -> fileLatch.countDown() }
+        )
+        val client = P2pTransfer(scope = scope, saveDir = clientDir, port = port)
+
+        server.startServer()
+        client.connect("127.0.0.1")
+        waitUntil(10_000) { client.isConnected() && server.isConnected() }
+
+        val source = File(clientDir, "reject.bin")
+        source.writeBytes(ByteArray(1024) { 1 })
+
+        // 接收方拒绝后发送方返回 false，且不会触发 onFileReceived、不落盘
+        assertFalse(runBlocking { client.sendFile(source) })
+        assertFalse("不应触发文件接收回调", fileLatch.await(2, TimeUnit.SECONDS))
+        assertEquals(0, serverDir.listFiles()?.size ?: 0)
+
+        server.close()
+        client.close()
     }
 
     private fun waitUntil(timeoutMs: Long, condition: () -> Boolean) {
