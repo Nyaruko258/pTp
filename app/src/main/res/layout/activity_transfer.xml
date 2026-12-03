@@ -91,7 +91,16 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:backgroundTint="@color/button"
-        android:text="选择文件发送（支持断点续传）"
+        android:text="选择文件发送（支持多选 · 断点续传）"
+        android:textColor="@color/font" />
+
+    <Button
+        android:id="@+id/sendClipboard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:backgroundTint="@color/button"
+        android:text="发送剪贴板文本"
         android:textColor="@color/font" />
 
     <TextView

@@ -1,6 +1,8 @@
 package com.example.ptp.ui.transfer
 
 import android.Manifest
+import android.content.ClipboardManager
+import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.widget.Button
@@ -36,10 +38,13 @@ class TransferActivity : AppCompatActivity(R.layout.activity_transfer) {
 
     private val permissionHelper = PermissionHelper(this)
 
-    private val pickFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) return@registerForActivityResult
-        viewModel.sendFile(uri)
+    private val pickFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isEmpty()) return@registerForActivityResult
+        viewModel.sendFiles(uris)
     }
+
+    private val clipboard: ClipboardManager
+        get() = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
 
     private lateinit var statusView: TextView
     private lateinit var activeView: TextView
@@ -72,8 +77,20 @@ class TransferActivity : AppCompatActivity(R.layout.activity_transfer) {
                 Toast.makeText(this, "还没有连接，先在首页连接设备或开启演示模式", Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
-            runCatching { pickFile.launch(arrayOf("*/*")) }
+            runCatching { pickFiles.launch(arrayOf("*/*")) }
                 .onFailure { Toast.makeText(this, "打不开文件选择器", Toast.LENGTH_SHORT).show() }
+        }
+
+        findViewById<Button>(R.id.sendClipboard).setOnClickListener {
+            val text = clipboard.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
+            when {
+                text.isNullOrBlank() -> Toast.makeText(this, "剪贴板为空", Toast.LENGTH_SHORT).show()
+                !viewModel.isConnected() -> Toast.makeText(this, "还没有连接", Toast.LENGTH_SHORT).show()
+                else -> {
+                    viewModel.sendText(text)
+                    Toast.makeText(this, "已发送剪贴板文本", Toast.LENGTH_SHORT).show()
+                }
+            }
         }
 
         maybeRequestNotificationPermission()
@@ -112,9 +129,18 @@ class TransferActivity : AppCompatActivity(R.layout.activity_transfer) {
                         } else {
                             val verb = if (active.receiving) "接收" else "发送"
                             progress.progress = active.percent
-                            activeView.text = "$verb ${active.name} · ${active.percent}% · " +
-                                    "${TransferPlanner.humanSize(active.transferred)} / " +
-                                    TransferPlanner.humanSize(active.total)
+                            activeView.text = buildString {
+                                append(verb).append(' ').append(active.name)
+                                append(" · ").append(active.percent).append('%')
+                                if (active.speedBytesPerSecond > 0) {
+                                    append(" · ").append(TransferPlanner.humanSize(active.speedBytesPerSecond)).append("/s")
+                                }
+                                if (active.etaMillis > 0) {
+                                    append(" · 剩 ").append(TransferPlanner.humanDuration(active.etaMillis))
+                                }
+                                append(" · ").append(TransferPlanner.humanSize(active.transferred))
+                                append(" / ").append(TransferPlanner.humanSize(active.total))
+                            }
                         }
                     }
                 }

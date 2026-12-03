@@ -44,10 +44,22 @@ data class ActiveTransfer(
     val name: String,
     val transferred: Long,
     val total: Long,
-    val receiving: Boolean
+    val receiving: Boolean,
+    val startedAt: Long = System.currentTimeMillis()
 ) {
     val percent: Int
         get() = if (total <= 0L) 0 else ((transferred * 100) / total).toInt().coerceIn(0, 100)
+
+    /** 实时速度（字节/秒） */
+    val speedBytesPerSecond: Long
+        get() = TransferPlanner.speedBytesPerSecond(transferred, elapsedMs)
+
+    /** 剩余时间（毫秒），未知返回 -1 */
+    val etaMillis: Long
+        get() = TransferPlanner.etaMillis(transferred, total, elapsedMs)
+
+    private val elapsedMs: Long
+        get() = System.currentTimeMillis() - startedAt
 }
 
 /**
@@ -147,7 +159,7 @@ class TransferController(
             onText = ::onTextReceived,
             onFileReceived = { file, sha -> onFileReceived(file, sha) },
             onReceiveProgress = { name, sent, total ->
-                _active.value = ActiveTransfer(name, sent, total, receiving = true)
+                updateActive(name, sent, total, receiving = true)
             },
             shouldAccept = { _, _ -> container.settingsStore.settings.value.autoAccept }
         ).also { it.startServer() }
@@ -275,10 +287,10 @@ class TransferController(
             onText = ::onTextReceived,
             onFileReceived = { file, sha -> onFileReceived(file, sha) },
             onSendProgress = { name, sent, total ->
-                _active.value = ActiveTransfer(name, sent, total, receiving = false)
+                updateActive(name, sent, total, receiving = false)
             },
             onReceiveProgress = { name, sent, total ->
-                _active.value = ActiveTransfer(name, sent, total, receiving = true)
+                updateActive(name, sent, total, receiving = true)
             },
             shouldAccept = { _, _ -> container.settingsStore.settings.value.autoAccept }
         )
@@ -326,6 +338,17 @@ class TransferController(
         val time = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
         val line = "[$time] $message"
         _logs.value = (_logs.value + line).takeLast(MAX_LOGS)
+    }
+
+    /** 更新进行中的传输状态；同一次传输（同名同方向）复用开始时间，保证速度/ETA 计算正确 */
+    private fun updateActive(name: String, transferred: Long, total: Long, receiving: Boolean) {
+        val current = _active.value
+        val startedAt = if (current != null && current.name == name && current.receiving == receiving) {
+            current.startedAt
+        } else {
+            System.currentTimeMillis()
+        }
+        _active.value = ActiveTransfer(name, transferred, total, receiving, startedAt)
     }
 
     fun clearLogs() {

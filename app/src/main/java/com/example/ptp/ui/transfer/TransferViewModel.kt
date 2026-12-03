@@ -40,6 +40,17 @@ class TransferViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    fun sendFiles(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        viewModelScope.launch {
+            var ok = 0
+            uris.forEach { uri ->
+                if (container.controller.sendFile(uri)) ok++
+            }
+            _messages.send("文件发送完成：成功 $ok / ${uris.size}")
+        }
+    }
+
     fun clearLogs() = container.controller.clearLogs()
 
     fun disconnect() = container.controller.disconnect()
