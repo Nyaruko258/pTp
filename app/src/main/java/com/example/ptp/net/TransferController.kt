@@ -148,7 +148,8 @@ class TransferController(
             onFileReceived = { file, sha -> onFileReceived(file, sha) },
             onReceiveProgress = { name, sent, total ->
                 _active.value = ActiveTransfer(name, sent, total, receiving = true)
-            }
+            },
+            shouldAccept = { _, _ -> container.settingsStore.settings.value.autoAccept }
         ).also { it.startServer() }
 
         _connection.value = ConnectionState.Connected(true, "127.0.0.1", "本机演示")
@@ -278,7 +279,8 @@ class TransferController(
             },
             onReceiveProgress = { name, sent, total ->
                 _active.value = ActiveTransfer(name, sent, total, receiving = true)
-            }
+            },
+            shouldAccept = { _, _ -> container.settingsStore.settings.value.autoAccept }
         )
         transfer = created
         return created

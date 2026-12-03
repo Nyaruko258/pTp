@@ -49,7 +49,9 @@ class P2pTransfer(
     private val onText: (String) -> Unit = {},
     private val onFileReceived: (file: File, sha256: String?) -> Unit = { _, _ -> },
     private val onSendProgress: (name: String, sent: Long, total: Long) -> Unit = { _, _, _ -> },
-    private val onReceiveProgress: (name: String, received: Long, total: Long) -> Unit = { _, _, _ -> }
+    private val onReceiveProgress: (name: String, received: Long, total: Long) -> Unit = { _, _, _ -> },
+    /** 接收方是否接受某个文件（自动接收开关）；返回 false 则回 REJECT 帧 */
+    private val shouldAccept: (fileName: String, size: Long) -> Boolean = { _, _ -> true }
 ) {
 
     private val writeLock = Mutex()
@@ -65,7 +67,7 @@ class P2pTransfer(
     private var out: DataOutputStream? = null
 
     @Volatile
-    private var pendingResume: CompletableDeferred<Long>? = null
+    private var pendingResume: CompletableDeferred<Long?>? = null
 
     /** 接收中的文件状态 */
     private class Incoming(
@@ -168,7 +170,7 @@ class P2pTransfer(
         val name = file.name
         val sha = HashUtil.sha256(file)
 
-        val resume = CompletableDeferred<Long>()
+        val resume = CompletableDeferred<Long?>()
         pendingResume = resume
 
         writeLock.withLock {
@@ -185,8 +187,14 @@ class P2pTransfer(
             }.isSuccess
         }
 
-        // 等接收方回报续传偏移；超时就从 0 开始
-        val offset = withTimeoutOrNull(RESUME_WAIT_MS) { resume.await() } ?: 0L
+        // 等接收方回报续传偏移；超时从 0 开始，收到 REJECT 则中止
+        val result = withTimeoutOrNull(RESUME_WAIT_MS) { resume.await() }
+        pendingResume = null
+        if (result == REJECT_SENTINEL) {
+            log("对方拒绝接收 $name")
+            return@withContext false
+        }
+        val offset = result ?: 0L
         if (offset > 0L) log("续传 $name：从 ${TransferPlanner.humanSize(offset)} 继续")
 
         var sent = offset
@@ -289,6 +297,8 @@ class P2pTransfer(
 
                         TYPE_RESUME -> pendingResume?.complete(input.readLong())
 
+                        TYPE_REJECT -> pendingResume?.complete(REJECT_SENTINEL)
+
                         else -> throw IllegalStateException("未知帧类型：$type")
                     }
                 }
@@ -309,6 +319,11 @@ class P2pTransfer(
 
     private suspend fun onFileOffer(name: String, total: Long, sha: String) {
         val safeName = File(name).name.ifBlank { "received.bin" }
+        if (!shouldAccept(safeName, total)) {
+            log("已拒绝接收 $safeName（自动接收已关闭）")
+            sendReject()
+            return
+        }
         saveDir.mkdirs()
         val part = File(saveDir, "$safeName.part")
         val existing = if (part.exists()) part.length() else 0L
@@ -358,6 +373,18 @@ class P2pTransfer(
                 runCatching {
                     stream.writeInt(TYPE_RESUME)
                     stream.writeLong(offset)
+                    stream.flush()
+                }
+            }
+        }
+    }
+
+    private fun sendReject() {
+        val stream = out ?: return
+        scope.launch(Dispatchers.IO) {
+            writeLock.withLock {
+                runCatching {
+                    stream.writeInt(TYPE_REJECT)
                     stream.flush()
                 }
             }
@@ -460,6 +487,10 @@ class P2pTransfer(
         private const val TYPE_FILE_CHUNK = 3
         private const val TYPE_FILE_DONE = 4
         private const val TYPE_RESUME = 5
+        private const val TYPE_REJECT = 6
+
+        /** REJECT 帧通过 pendingResume 回传给发送方的哨兵值（偏移量恒 >= 0，-1 表示拒绝） */
+        private const val REJECT_SENTINEL = -1L
 
         private const val MAX_TEXT_BYTES = 1024 * 1024
         private const val MAX_NAME_BYTES = 512
