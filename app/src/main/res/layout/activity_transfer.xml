@@ -41,6 +41,44 @@
         android:textColor="@color/font"
         android:textSize="15sp" />
 
+    <LinearLayout
+        android:id="@+id/pairPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@color/line"
+        android:orientation="vertical"
+        android:padding="10dp"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="请核对两台设备显示的配对码一致，再点确认"
+            android:textColor="@color/font"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/pairCode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:textColor="@color/font"
+            android:textSize="28sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/confirmPair"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:backgroundTint="@color/button"
+            android:text="已核对，确认"
+            android:textColor="@color/font" />
+    </LinearLayout>
+
+
     <TextView
         android:id="@+id/activeInfo"
         android:layout_width="match_parent"

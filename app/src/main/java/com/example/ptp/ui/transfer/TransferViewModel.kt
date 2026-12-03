@@ -21,6 +21,8 @@ class TransferViewModel(private val container: AppContainer) : ViewModel() {
     val active: StateFlow<ActiveTransfer?> = container.controller.active
     val logs: StateFlow<List<String>> = container.controller.logs
     val demoMode: StateFlow<Boolean> = container.controller.demoMode
+    val pairCode: StateFlow<String?> = container.controller.pairCode
+    val paired: StateFlow<Boolean> = container.controller.paired
 
     private val _messages = Channel<String>(Channel.BUFFERED)
     val messages: Flow<String> = _messages.receiveAsFlow()
@@ -54,6 +56,8 @@ class TransferViewModel(private val container: AppContainer) : ViewModel() {
     fun clearLogs() = container.controller.clearLogs()
 
     fun disconnect() = container.controller.disconnect()
+
+    fun confirmPairing() = container.controller.confirmPairing()
 
     fun isConnected(): Boolean =
         container.controller.connection.value is ConnectionState.Connected

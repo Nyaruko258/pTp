@@ -85,6 +85,12 @@ class TransferController(
     private val _demoMode = MutableStateFlow(false)
     val demoMode: StateFlow<Boolean> = _demoMode.asStateFlow()
 
+    private val _pairCode = MutableStateFlow<String?>(null)
+    val pairCode: StateFlow<String?> = _pairCode.asStateFlow()
+
+    private val _paired = MutableStateFlow(false)
+    val paired: StateFlow<Boolean> = _paired.asStateFlow()
+
     private var transfer: P2pTransfer? = null
     private var demoServer: P2pTransfer? = null
     private var connectedPeer: Peer? = null
@@ -145,6 +151,12 @@ class TransferController(
         _connection.value = ConnectionState.Idle
     }
 
+    /** 用户核对配对码后确认，双方都确认后启用加密 */
+    fun confirmPairing() {
+        transfer?.confirmPairing()
+        demoServer?.confirmPairing()
+    }
+
     /** 演示模式：本机 127.0.0.1 起服务端并连接，不需要 P2P/权限也能走通收发。 */
     fun startDemo() {
         if (_demoMode.value) return
@@ -157,11 +169,17 @@ class TransferController(
             saveDir = dir,
             onLog = { message -> log("服务端：$message") },
             onText = ::onTextReceived,
-            onFileReceived = { file, sha -> onFileReceived(file, sha) },
+            onFileReceived = { file, sha, resumed -> onFileReceived(file, sha, resumed) },
             onReceiveProgress = { name, sent, total ->
                 updateActive(name, sent, total, receiving = true)
             },
-            shouldAccept = { _, _ -> container.settingsStore.settings.value.autoAccept }
+            shouldAccept = { _, _ -> container.settingsStore.settings.value.autoAccept },
+            onPairCode = { code -> _pairCode.value = code },
+            onPaired = {
+                _paired.value = true
+                _pairCode.value = null
+                log("配对完成，传输已加密")
+            }
         ).also { it.startServer() }
 
         _connection.value = ConnectionState.Connected(true, "127.0.0.1", "本机演示")
@@ -178,6 +196,8 @@ class TransferController(
         transfer?.close()
         transfer = null
         _active.value = null
+        _pairCode.value = null
+        _paired.value = false
         if (_connection.value is ConnectionState.Connected) {
             _connection.value = ConnectionState.Idle
         }
@@ -194,6 +214,8 @@ class TransferController(
             transfer?.close()
             transfer = null
             _active.value = null
+            _pairCode.value = null
+            _paired.value = false
             stopService()
             return
         }
@@ -248,10 +270,13 @@ class TransferController(
         val record = newRecord(file.name, file.length(), Direction.SEND)
         container.transferStore.upsert(record)
         log("开始发送 ${file.name}（${TransferPlanner.humanSize(file.length())}）")
-        val ok = t.sendFile(file)
-        finishRecord(record.id, ok, file.length(), null, if (ok) null else "文件发送失败")
+        val outcome = t.sendFile(file)
+        finishRecord(
+            record.id, outcome.ok, file.length(), null,
+            if (outcome.ok) null else "文件发送失败", outcome.resumedBytes
+        )
         _active.value = null
-        ok
+        outcome.ok
     }
 
     // ---------------------------------------------------------------- 接收
@@ -263,12 +288,13 @@ class TransferController(
         log("对方：$text")
     }
 
-    private fun onFileReceived(file: File, sha256: String?) {
+    private fun onFileReceived(file: File, sha256: String?, resumedBytes: Long) {
         val record = newRecord(file.name, file.length(), Direction.RECEIVE).copy(
             status = Status.SUCCESS,
             transmittedBytes = file.length(),
             finishedAt = System.currentTimeMillis(),
-            sha256 = sha256
+            sha256 = sha256,
+            resumedBytes = resumedBytes
         )
         container.transferStore.upsert(record)
         _active.value = null
@@ -285,14 +311,20 @@ class TransferController(
             saveDir = dir,
             onLog = ::log,
             onText = ::onTextReceived,
-            onFileReceived = { file, sha -> onFileReceived(file, sha) },
+            onFileReceived = { file, sha, resumed -> onFileReceived(file, sha, resumed) },
             onSendProgress = { name, sent, total ->
                 updateActive(name, sent, total, receiving = false)
             },
             onReceiveProgress = { name, sent, total ->
                 updateActive(name, sent, total, receiving = true)
             },
-            shouldAccept = { _, _ -> container.settingsStore.settings.value.autoAccept }
+            shouldAccept = { _, _ -> container.settingsStore.settings.value.autoAccept },
+            onPairCode = { code -> _pairCode.value = code },
+            onPaired = {
+                _paired.value = true
+                _pairCode.value = null
+                log("配对完成，传输已加密")
+            }
         )
         transfer = created
         return created
@@ -321,7 +353,8 @@ class TransferController(
         ok: Boolean,
         bytes: Long,
         sha256: String?,
-        error: String?
+        error: String?,
+        resumedBytes: Long = 0
     ) {
         container.transferStore.update(id) {
             it.copy(
@@ -329,7 +362,8 @@ class TransferController(
                 transmittedBytes = if (ok) bytes else it.transmittedBytes,
                 finishedAt = System.currentTimeMillis(),
                 sha256 = sha256,
-                error = error
+                error = error,
+                resumedBytes = resumedBytes
             )
         }
     }
@@ -406,6 +440,8 @@ class TransferController(
         transfer?.close()
         transfer = null
         _active.value = null
+        _pairCode.value = null
+        _paired.value = false
         stopService()
     }
 

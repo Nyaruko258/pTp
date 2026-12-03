@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ProgressBar
@@ -52,6 +53,8 @@ class TransferActivity : AppCompatActivity(R.layout.activity_transfer) {
     private lateinit var input: EditText
     private lateinit var logView: TextView
     private lateinit var logScroll: ScrollView
+    private lateinit var pairPanel: View
+    private lateinit var pairCodeView: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,8 +65,11 @@ class TransferActivity : AppCompatActivity(R.layout.activity_transfer) {
         input = findViewById(R.id.messageInput)
         logView = findViewById(R.id.logView)
         logScroll = findViewById(R.id.logScroll)
+        pairPanel = findViewById(R.id.pairPanel)
+        pairCodeView = findViewById(R.id.pairCode)
 
         findViewById<Button>(R.id.back).setOnClickListener { finish() }
+        findViewById<Button>(R.id.confirmPair).setOnClickListener { viewModel.confirmPairing() }
 
         findViewById<Button>(R.id.sendMessage).setOnClickListener {
             val text = input.text.toString()
@@ -153,6 +159,19 @@ class TransferActivity : AppCompatActivity(R.layout.activity_transfer) {
                 launch {
                     viewModel.messages.collect { message ->
                         Toast.makeText(this@TransferActivity, message, Toast.LENGTH_SHORT).show()
+                    }
+                }
+                launch {
+                    viewModel.pairCode.collect { code ->
+                        if (code != null) {
+                            pairPanel.visibility = View.VISIBLE
+                            pairCodeView.text = code
+                        }
+                    }
+                }
+                launch {
+                    viewModel.paired.collect { paired ->
+                        if (paired) pairPanel.visibility = View.GONE
                     }
                 }
             }
