@@ -32,9 +32,6 @@ data class TransferRecord(
     val durationMs: Long
         get() = (finishedAt ?: System.currentTimeMillis()) - startedAt
 
-    fun isText(): Boolean = fileName.startsWith(TEXT_PREFIX)
-
-    companion object {
-        const val TEXT_PREFIX = "text://"
-    }
+    /** 文本消息记录用 textContent 区分，文件传输时为 null */
+    fun isText(): Boolean = textContent != null
 }

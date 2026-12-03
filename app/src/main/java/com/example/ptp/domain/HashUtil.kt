@@ -28,9 +28,8 @@ object HashUtil {
         return sha256(file)?.equals(expected, ignoreCase = true) == true
     }
 
-    private fun ByteArray.toHex(): String {
-        val sb = StringBuilder(size * 2)
-        for (b in this) sb.append("%02x".format(b))
-        return sb.toString()
+    private fun ByteArray.toHex(): String = joinToString(separator = "") { b ->
+        // 直接 format Byte 会对负值做符号扩展（输出 ffffff80），必须 & 0xFF 转成无符号字节
+        "%02x".format(b.toInt() and 0xFF)
     }
 }
