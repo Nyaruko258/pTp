@@ -1,0 +1,181 @@
+package com.example.ptp.social.net
+
+import com.example.ptp.AppContainer
+import com.example.ptp.social.data.ChatMessage
+import com.example.ptp.social.data.Conversation
+import com.example.ptp.social.data.Member
+import com.example.ptp.social.data.MessageType
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import java.util.UUID
+
+/**
+ * 社交中枢：根据 P2P 角色自动成为 hub（GO）或客户端（成员），
+ * 统一处理消息收发的本地记录与成员列表。
+ */
+class ChatController(private val container: AppContainer) {
+
+    private val _members = MutableStateFlow<List<Member>>(emptyList())
+    val members: StateFlow<List<Member>> = _members.asStateFlow()
+
+    private val _connected = MutableStateFlow(false)
+    val connected: StateFlow<Boolean> = _connected.asStateFlow()
+
+    private val _role = MutableStateFlow("未连接")
+    val role: StateFlow<String> = _role.asStateFlow()
+
+    private var server: ChatServer? = null
+    private var client: ChatClient? = null
+
+    private val selfId: String
+        get() = container.settingsStore.settings.value.deviceName
+
+    private val selfName: String
+        get() = container.settingsStore.settings.value.deviceName
+
+    /** 启动：根据当前组网状态决定角色 */
+    fun start() {
+        container.appScope.launch {
+            container.peerStore.connectionFlow.collect { connection ->
+                when {
+                    connection?.groupFormed == true && connection.isGroupOwner -> becomeHost()
+                    connection?.groupFormed == true && connection.groupOwnerAddress != null ->
+                        becomeClient(connection.groupOwnerAddress!!)
+                    else -> stop()
+                }
+            }
+        }
+    }
+
+    private fun becomeHost() {
+        if (server != null) return
+        stopClient()
+        server = ChatServer(
+            selfId = selfId,
+            selfName = selfName,
+            onFrame = ::onFrame,
+            onMembers = { _members.value = it }
+        ).also { it.start() }
+        _role.value = "群主（中心节点）"
+        _connected.value = true
+    }
+
+    private fun becomeClient(host: String) {
+        if (client != null) return
+        stopServer()
+        client = ChatClient(
+            host = host,
+            selfId = selfId,
+            selfName = selfName,
+            onFrame = ::onFrame,
+            onMembers = { _members.value = it }
+        ).also { c -> c.connect { ok -> _connected.value = ok } }
+        _role.value = "群成员"
+    }
+
+    fun sendText(targetId: String, text: String) {
+        if (text.isBlank()) return
+        val frame = ChatFrame.Text(
+            id = UUID.randomUUID().toString(),
+            fromId = selfId,
+            fromName = selfName,
+            targetId = targetId,
+            text = text,
+            timestamp = System.currentTimeMillis()
+        )
+        dispatch(frame)
+    }
+
+    fun sendVoice(targetId: String, audio: ByteArray, durationMs: Long) {
+        val frame = ChatFrame.Voice(
+            id = UUID.randomUUID().toString(),
+            fromId = selfId,
+            fromName = selfName,
+            targetId = targetId,
+            durationMs = durationMs,
+            audio = audio,
+            timestamp = System.currentTimeMillis()
+        )
+        dispatch(frame)
+    }
+
+    private fun dispatch(frame: ChatFrame) {
+        server?.publishFromSelf(frame) ?: client?.send(frame)
+    }
+
+    /** 收到/本机发出的消息：写入本地会话 */
+    private fun onFrame(frame: ChatFrame) {
+        when (frame) {
+            is ChatFrame.Text -> {
+                val outgoing = frame.fromId == selfId
+                val conversationId = if (frame.targetId.isEmpty()) {
+                    Conversation.GROUP_ID
+                } else {
+                    if (outgoing) frame.targetId else frame.fromId
+                }
+                container.chatStore.add(
+                    ChatMessage(
+                        id = frame.id,
+                        conversationId = conversationId,
+                        senderId = frame.fromId,
+                        senderName = frame.fromName,
+                        type = MessageType.TEXT,
+                        text = frame.text,
+                        timestamp = frame.timestamp,
+                        outgoing = outgoing
+                    )
+                )
+            }
+            is ChatFrame.Voice -> {
+                val outgoing = frame.fromId == selfId
+                val path = saveVoice(frame.id, frame.audio)
+                val conversationId = if (frame.targetId.isEmpty()) {
+                    Conversation.GROUP_ID
+                } else {
+                    if (outgoing) frame.targetId else frame.fromId
+                }
+                container.chatStore.add(
+                    ChatMessage(
+                        id = frame.id,
+                        conversationId = conversationId,
+                        senderId = frame.fromId,
+                        senderName = frame.fromName,
+                        type = MessageType.VOICE,
+                        voicePath = path,
+                        durationMs = frame.durationMs,
+                        timestamp = frame.timestamp,
+                        outgoing = outgoing
+                    )
+                )
+            }
+            else -> Unit
+        }
+    }
+
+    private fun saveVoice(id: String, audio: ByteArray): String {
+        val dir = container.voiceDir().apply { mkdirs() }
+        val file = java.io.File(dir, "$id.m4a")
+        runCatching { file.writeBytes(audio) }
+        return file.absolutePath
+    }
+
+    fun stop() {
+        stopServer()
+        stopClient()
+        _connected.value = false
+        _role.value = "未连接"
+        _members.value = emptyList()
+    }
+
+    private fun stopServer() {
+        server?.close()
+        server = null
+    }
+
+    private fun stopClient() {
+        client?.close()
+        client = null
+    }
+}

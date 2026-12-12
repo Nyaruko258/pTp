@@ -30,10 +30,15 @@ class ChatStoreTest {
         runBlocking {
             store.add(message("m1", Conversation.GROUP_ID, "大家好", 1000L, true))
             store.add(message("m2", "dev-2", "你好", 2000L))
-            // 等待落盘协程完成
-            delay(50)
-            val reloaded = ChatStore(file, scope).apply { load(); delay(50) }
-            assertEquals(2, reloaded.messages.value.size)
+            // 轮询等待落盘协程完成
+            var reloaded: ChatStore? = null
+            val deadline = System.currentTimeMillis() + 3000
+            while (System.currentTimeMillis() < deadline) {
+                delay(20)
+                reloaded = ChatStore(file, scope).apply { load(); delay(20) }
+                if (reloaded!!.messages.value.size == 2) break
+            }
+            assertEquals(2, reloaded!!.messages.value.size)
         }
         scope.cancel()
     }

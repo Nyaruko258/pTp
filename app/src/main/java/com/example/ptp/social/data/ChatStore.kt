@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -65,12 +67,16 @@ class ChatStore(
     fun history(id: String): List<ChatMessage> =
         _messages.value.filter { it.conversationId == id }
 
+    private val writeMutex = Mutex()
+
     private fun persist() {
-        val snapshot = _messages.value
         scope.launch(Dispatchers.IO) {
-            runCatching {
-                file.parentFile?.mkdirs()
-                file.writeText(toJson(snapshot).toString(), Charsets.UTF_8)
+            writeMutex.withLock {
+                val snapshot = _messages.value
+                runCatching {
+                    file.parentFile?.mkdirs()
+                    file.writeText(toJson(snapshot).toString(), Charsets.UTF_8)
+                }
             }
         }
     }
