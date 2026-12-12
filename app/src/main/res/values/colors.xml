@@ -1,9 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
+    <!-- 品牌主色：清透翡翠绿，用于主操作与强调 -->
+    <color name="primary">#FF3DDC97</color>
+    <color name="primary_dark">#FF1DB981</color>
+    <color name="on_primary">#FF04150D</color>
+
+    <!-- 表面层级：由深到浅建立空间层次 -->
+    <color name="background">#FF0D1411</color>
+    <color name="surface">#FF17211B</color>
+    <color name="surface_variant">#FF222E27</color>
+
+    <!-- 文字层级 -->
+    <color name="text_primary">#FFEAF2ED</color>
+    <color name="text_secondary">#FFA2B5A9</color>
+
+    <!-- 语义状态色 -->
+    <color name="success">#FF4ADE80</color>
+    <color name="error">#FFFF8A80</color>
+    <color name="warning">#FFFFC86A</color>
+    <color name="info">#FF7AB8FF</color>
+
+    <!-- 描边与分隔 -->
+    <color name="divider">#FF2A382F</color>
+
+    <!-- 兼容别名：保留旧引用，统一指向新的语义色 -->
+    <color name="font">@color/text_primary</color>
+    <color name="button">@color/primary_dark</color>
+    <color name="line">@color/surface_variant</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="button">#3b4b38</color>
-    <color name="background">#1d211b</color>
-    <color name="font">#bacdb5</color>
-    <color name="line">#10140f</color>
+    <color name="black">#FF000000</color>
 </resources>

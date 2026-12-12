@@ -25,15 +25,16 @@ class StateOverlay @JvmOverloads constructor(
     }
 
     private val message = TextView(context).apply {
-        setTextColor(ContextCompat.getColor(context, R.color.font))
+        setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
         textSize = 15f
         gravity = Gravity.CENTER
-        setPadding(32, 24, 32, 24)
+        setPadding(48, 32, 48, 32)
     }
 
     private val action = Button(context).apply {
-        setBackgroundTintList(ContextCompat.getColorStateList(context, R.color.button))
-        setTextColor(ContextCompat.getColor(context, R.color.white))
+        setBackgroundTintList(ContextCompat.getColorStateList(context, R.color.primary))
+        setTextColor(ContextCompat.getColor(context, R.color.on_primary))
+        minimumHeight = 96
     }
 
     init {

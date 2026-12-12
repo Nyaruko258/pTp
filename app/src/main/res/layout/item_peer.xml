@@ -2,11 +2,11 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/background"
+    android:layout_marginBottom="@dimen/space_sm"
+    android:background="@drawable/bg_card"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingHorizontal="16dp"
-    android:paddingVertical="12dp">
+    android:padding="@dimen/space_lg">
 
     <LinearLayout
         android:layout_width="0dp"
@@ -18,26 +18,24 @@
             android:id="@+id/peerName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="@color/font"
+            android:textColor="@color/text_primary"
             android:textSize="17sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/peerAddress"
+            style="@style/Text.PTp.Caption"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textColor="@color/font"
-            android:textSize="12sp" />
+            android:layout_marginTop="@dimen/space_xs" />
 
         <TextView
             android:id="@+id/peerReason"
+            style="@style/Text.PTp.Caption"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:alpha="0.75"
-            android:textColor="@color/font"
-            android:textSize="12sp" />
+            android:layout_marginTop="@dimen/space_xs"
+            android:textColor="@color/primary" />
     </LinearLayout>
 
     <TextView
@@ -46,7 +44,7 @@
         android:layout_height="44dp"
         android:gravity="center"
         android:text="☆"
-        android:textColor="@color/font"
-        android:textSize="22sp" />
+        android:textColor="@color/warning"
+        android:textSize="24sp" />
 
 </LinearLayout>

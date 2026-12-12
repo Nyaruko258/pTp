@@ -5,8 +5,9 @@
     android:background="@color/background"
     android:fitsSystemWindows="true"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:padding="@dimen/screen_padding">
 
+    <!-- 标题区 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -15,91 +16,90 @@
 
         <Button
             android:id="@+id/back"
+            style="@style/Widget.PTp.Button.Outline"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:backgroundTint="@color/button"
-            android:text="返回"
-            android:textColor="@color/font" />
+            android:text="@string/back" />
 
         <TextView
+            style="@style/Text.PTp.Title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_md"
             android:layout_weight="1"
-            android:layout_marginStart="10dp"
-            android:text="传输面板"
-            android:textColor="@color/font"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            android:text="@string/transfer_title" />
     </LinearLayout>
 
+    <!-- 连接状态 -->
     <TextView
         android:id="@+id/transferStatus"
+        style="@style/Text.PTp.Body"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="未连接"
-        android:textColor="@color/font"
-        android:textSize="15sp" />
+        android:layout_marginTop="@dimen/space_md"
+        android:text="@string/status_idle"
+        android:textStyle="bold" />
 
+    <!-- 配对码面板 -->
     <LinearLayout
         android:id="@+id/pairPanel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:background="@color/line"
+        android:layout_marginTop="@dimen/space_md"
+        android:background="@drawable/bg_panel_warning"
         android:orientation="vertical"
-        android:padding="10dp"
+        android:padding="@dimen/space_lg"
         android:visibility="gone">
 
         <TextView
+            style="@style/Text.PTp.Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="请核对两台设备显示的配对码一致，再点确认"
-            android:textColor="@color/font"
-            android:textSize="13sp" />
+            android:text="@string/pair_hint" />
 
         <TextView
             android:id="@+id/pairCode"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="@dimen/space_sm"
             android:gravity="center"
-            android:textColor="@color/font"
-            android:textSize="28sp"
+            android:letterSpacing="0.15"
+            android:textColor="@color/primary"
+            android:textSize="34sp"
             android:textStyle="bold" />
 
         <Button
             android:id="@+id/confirmPair"
+            style="@style/Widget.PTp.Button"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:backgroundTint="@color/button"
-            android:text="已核对，确认"
-            android:textColor="@color/font" />
+            android:layout_marginTop="@dimen/space_md"
+            android:text="@string/pair_confirm" />
     </LinearLayout>
 
-
+    <!-- 进行中的传输 -->
     <TextView
         android:id="@+id/activeInfo"
+        style="@style/Text.PTp.Caption"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:alpha="0.8"
-        android:textColor="@color/font"
-        android:textSize="13sp" />
+        android:layout_marginTop="@dimen/space_md" />
 
     <ProgressBar
         android:id="@+id/progress"
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:max="100" />
+        android:layout_marginTop="@dimen/space_sm"
+        android:max="100"
+        android:progressTint="@color/primary"
+        android:thumbTint="@color/primary" />
 
+    <!-- 消息输入 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="@dimen/space_lg"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -108,62 +108,65 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:hint="输入消息，发送到对端"
+            android:background="@drawable/bg_input"
+            android:hint="@string/input_hint"
             android:importantForAutofill="no"
             android:inputType="text"
-            android:textColor="@color/font"
-            android:textColorHint="#99BACDB5" />
+            android:padding="@dimen/space_md"
+            android:textColor="@color/text_primary"
+            android:textColorHint="@color/text_secondary"
+            android:textSize="@dimen/text_body" />
 
         <Button
             android:id="@+id/sendMessage"
+            style="@style/Widget.PTp.Button"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:backgroundTint="@color/button"
-            android:text="发送"
-            android:textColor="@color/font" />
+            android:layout_marginStart="@dimen/space_sm"
+            android:text="@string/send" />
     </LinearLayout>
 
     <Button
         android:id="@+id/sendFile"
+        style="@style/Widget.PTp.Button.Outline"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:backgroundTint="@color/button"
-        android:text="选择文件发送（支持多选 · 断点续传）"
-        android:textColor="@color/font" />
+        android:layout_marginTop="@dimen/space_md"
+        android:text="@string/pick_file" />
 
     <Button
         android:id="@+id/sendClipboard"
+        style="@style/Widget.PTp.Button.Outline"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:backgroundTint="@color/button"
-        android:text="发送剪贴板文本"
-        android:textColor="@color/font" />
+        android:layout_marginTop="@dimen/space_sm"
+        android:text="@string/send_clipboard" />
 
+    <!-- 传输日志 -->
     <TextView
+        style="@style/Text.PTp.Body"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:text="传输日志"
-        android:textColor="@color/font"
-        android:textSize="13sp"
+        android:layout_marginTop="@dimen/space_lg"
+        android:text="@string/transfer_log"
         android:textStyle="bold" />
 
     <ScrollView
         android:id="@+id/logScroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="4dp"
-        android:layout_weight="1">
+        android:layout_marginTop="@dimen/space_sm"
+        android:layout_weight="1"
+        android:background="@drawable/bg_log"
+        android:padding="@dimen/space_md">
 
         <TextView
             android:id="@+id/logView"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="@color/font"
+            android:textColor="@color/text_secondary"
             android:textIsSelectable="true"
-            android:textSize="12sp" />
+            android:textSize="@dimen/text_caption" />
     </ScrollView>
 
 </LinearLayout>

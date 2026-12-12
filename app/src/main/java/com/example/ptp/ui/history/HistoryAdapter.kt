@@ -4,6 +4,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -33,11 +34,14 @@ class HistoryAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val record = getItem(position)
         holder.title.text = record.fileName
-        holder.status.text = when (record.status) {
-            Status.SUCCESS -> "成功"
-            Status.FAILED -> "失败"
-            Status.RUNNING -> "进行中"
+        val (label, bgRes, fgRes) = when (record.status) {
+            Status.SUCCESS -> Triple("成功", R.drawable.bg_badge_success, R.color.success)
+            Status.FAILED -> Triple("失败", R.drawable.bg_badge_error, R.color.error)
+            Status.RUNNING -> Triple("进行中", R.drawable.bg_badge_running, R.color.info)
         }
+        holder.status.text = label
+        holder.status.setBackgroundResource(bgRes)
+        holder.status.setTextColor(ContextCompat.getColor(holder.itemView.context, fgRes))
         val direction = if (record.direction == Direction.SEND) "发送" else "接收"
         holder.subtitle.text = buildString {
             append(direction)

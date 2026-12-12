@@ -2,10 +2,10 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/background"
+    android:layout_marginBottom="@dimen/space_sm"
+    android:background="@drawable/bg_card"
     android:orientation="vertical"
-    android:paddingHorizontal="16dp"
-    android:paddingVertical="12dp">
+    android:padding="@dimen/space_lg">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -18,25 +18,28 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:textColor="@color/font"
-            android:textSize="16sp"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/text_subtitle"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/recordStatus"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/font"
-            android:textSize="13sp" />
+            android:background="@drawable/bg_badge_running"
+            android:paddingStart="@dimen/space_md"
+            android:paddingTop="@dimen/space_xs"
+            android:paddingEnd="@dimen/space_md"
+            android:paddingBottom="@dimen/space_xs"
+            android:textColor="@color/info"
+            android:textSize="@dimen/text_caption" />
     </LinearLayout>
 
     <TextView
         android:id="@+id/recordSubtitle"
+        style="@style/Text.PTp.Caption"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:alpha="0.8"
-        android:textColor="@color/font"
-        android:textSize="12sp" />
+        android:layout_marginTop="@dimen/space_sm" />
 
 </LinearLayout>

@@ -5,8 +5,9 @@
     android:background="@color/background"
     android:fitsSystemWindows="true"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:padding="@dimen/screen_padding">
 
+    <!-- 标题区 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -15,50 +16,49 @@
 
         <Button
             android:id="@+id/back"
+            style="@style/Widget.PTp.Button.Outline"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:backgroundTint="@color/button"
-            android:text="返回"
-            android:textColor="@color/font" />
+            android:text="@string/back" />
 
         <TextView
+            style="@style/Text.PTp.Title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_md"
             android:layout_weight="1"
-            android:layout_marginStart="10dp"
-            android:text="传输历史"
-            android:textColor="@color/font"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            android:text="@string/history_title" />
 
         <Button
             android:id="@+id/clearHistory"
+            style="@style/Widget.PTp.Button.Outline"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:backgroundTint="@color/button"
-            android:text="清空"
-            android:textColor="@color/font" />
+            android:text="@string/clear" />
     </LinearLayout>
 
     <TextView
         android:id="@+id/statsSummary"
+        style="@style/Text.PTp.Caption"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:textColor="@color/font"
-        android:textSize="13sp"
+        android:layout_marginTop="@dimen/space_md"
+        android:background="@drawable/bg_panel"
+        android:padding="@dimen/space_md"
         android:visibility="gone" />
 
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="@dimen/space_md"
         android:layout_weight="1">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/historyList"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingBottom="@dimen/space_sm" />
 
         <com.example.ptp.ui.common.StateOverlay
             android:id="@+id/stateOverlay"

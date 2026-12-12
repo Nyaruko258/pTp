@@ -5,6 +5,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import androidx.activity.viewModels
+import androidx.core.content.ContextCompat
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -75,11 +76,22 @@ class TransferDetailActivity : AppCompatActivity(R.layout.activity_transfer_deta
     private fun render(record: TransferRecord) {
         val timeFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
 
-        findViewById<TextView>(R.id.detailStatus).text = when (record.status) {
-            Status.SUCCESS -> "传输成功"
-            Status.FAILED -> "传输失败"
+        val statusView = findViewById<TextView>(R.id.detailStatus)
+        statusView.text = when (record.status) {
+            Status.SUCCESS -> "✓ 传输成功"
+            Status.FAILED -> "✕ 传输失败"
             Status.RUNNING -> "传输中（${record.progress}%）"
         }
+        statusView.setTextColor(
+            ContextCompat.getColor(
+                this,
+                when (record.status) {
+                    Status.SUCCESS -> R.color.success
+                    Status.FAILED -> R.color.error
+                    Status.RUNNING -> R.color.info
+                }
+            )
+        )
         findViewById<TextView>(R.id.detailPeer).text =
             "对端：${record.peerName.ifBlank { "未知" }}（${record.peerAddress}）"
         findViewById<TextView>(R.id.detailFile).text = "内容：${record.fileName}"

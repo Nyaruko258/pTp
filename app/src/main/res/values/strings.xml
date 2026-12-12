@@ -1,8 +1,47 @@
 <resources>
-    <string name="app_name">pTp</string>
-    <string name="search">Search</string>
-    <string name="photo1_name">HelloKito</string>
+    <string name="app_name">pTp 互传</string>
+
+    <!-- 通用 -->
+    <string name="back">返回</string>
+    <string name="history">历史</string>
+    <string name="settings">设置</string>
+    <string name="clear">清空</string>
     <string name="send">发送</string>
-    <string name="pick_file">选择文件</string>
-    <string name="input_hint">输入要发送的消息</string>
+    <string name="save">保存</string>
+
+    <!-- 首页 -->
+    <string name="home_title">pTp 局域网互传</string>
+    <string name="home_subtitle">Wi-Fi Direct · 文本与文件极速互传</string>
+    <string name="device_name">本机：%1$s</string>
+    <string name="permission_hint">没有「附近设备」权限，无法搜索设备。</string>
+    <string name="grant_permission">去授权</string>
+    <string name="status_idle">未连接</string>
+    <string name="scan_devices">搜索设备</string>
+    <string name="open_transfer">传输</string>
+    <string name="empty_peers">还没有发现设备</string>
+    <string name="searching">正在搜索附近设备…</string>
+
+    <!-- 传输面板 -->
+    <string name="transfer_title">传输面板</string>
+    <string name="pair_hint">请核对两台设备显示的配对码一致，再点确认</string>
+    <string name="pair_confirm">已核对，确认</string>
+    <string name="input_hint">输入消息，发送到对端</string>
+    <string name="pick_file">选择文件发送（支持多选 · 断点续传）</string>
+    <string name="send_clipboard">发送剪贴板文本</string>
+    <string name="transfer_log">传输日志</string>
+
+    <!-- 历史 -->
+    <string name="history_title">传输历史</string>
+
+    <!-- 详情 -->
+    <string name="detail_title">传输详情</string>
+
+    <!-- 设置 -->
+    <string name="settings_title">设置</string>
+    <string name="device_name_label">设备名称</string>
+    <string name="device_name_hint">输入本机名称</string>
+    <string name="auto_accept">自动接收文件</string>
+    <string name="received_dir">接收目录：%1$s</string>
+    <string name="clear_history">清空传输历史</string>
+    <string name="about">pTp · Wi-Fi Direct 局域网互传\n支持文本消息与文件断点续传，传输记录本地持久化。</string>
 </resources>
