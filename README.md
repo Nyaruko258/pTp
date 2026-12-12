@@ -12,7 +12,7 @@
 - **完整性校验**：发送前算 SHA-256，收完比对，详情页可再次校验
 - **传输历史**：JSON 文件持久化，列表 → 详情，可清空
 - **推荐排序**：按收藏、最近传输、历史成功次数给设备打分排序
-- **演示模式**：本机 `127.0.0.1` 回环，不需要第二台设备/不需要权限也能完整走通收发
+- **端到端加密**：EC-DH 密钥交换 + 配对码人工核对 + AES-CTR 流加密
 
 ## 界面（≥4，含列表 → 详情）
 
@@ -22,7 +22,7 @@
 | 2 | 传输面板 `TransferActivity` | 发文本、发文件、进度条、实时日志 |
 | 3 | 传输历史 `HistoryActivity` | 记录列表（加载/空/错误态） |
 | 4 | 传输详情 `TransferDetailActivity` | 单条记录完整信息 + 重新校验 |
-| 5 | 设置 `SettingsActivity` | 设备名、自动接收、演示模式、接收目录、清空历史 |
+| 5 | 设置 `SettingsActivity` | 设备名、自动接收、接收目录、清空历史 |
 
 导航：历史列表 → 点击 → 详情；首页 → 传输面板 / 历史 / 设置。
 
@@ -34,7 +34,7 @@
 | 数据持久化 | `TransferStore`（JSON 文件，`filesDir/transfers.json`）+ `SettingsStore`（SharedPreferences） |
 | 硬能力：后台任务 | `TransferService` 前台服务（`dataSync`），传输期间常驻并显示进度通知 |
 | 协程 + ViewModel | 5 个 ViewModel（`viewModelScope` + `StateFlow`），IO/主线程分离，无 View 泄漏 |
-| 权限 + 降级 | `PermissionHelper`；拒绝「附近设备」时仍可用**演示模式**，通知权限拒绝不影响传输 |
+| 权限 + 降级 | `PermissionHelper`；拒绝「附近设备」时给出系统设置引导，通知权限拒绝不影响传输 |
 | 自定义业务逻辑 | `TransferPlanner`（分块、续传偏移、ETA、退避）、`PeerRanker`（推荐评分）、`HashUtil` |
 | 加载/空/错误态 | `StateOverlay` 统一组件，首页/历史/详情均有对应状态 |
 | Git 记录 | 20+ 次提交，按 data/domain/net/ui/test/docs 分层提交 |
@@ -75,14 +75,24 @@ UI 通过 ViewModel 订阅 `StateFlow`，传输结果写入 `TransferStore` 并�
 
 ## 构建与运行
 
-- JDK 17+（本机使用的是 Android Studio 自带 JBR 25，已在 `gradle.properties` 指定）
-- `./gradlew :app:assembleDebug`，`./gradlew :app:testDebugUnitTest`
+- JDK 17+；`gradle.properties` 中通过 `org.gradle.java.home` 指向本机 JDK
+- 调试包：`./gradlew :app:assembleDebug`
+- 单元测试：`./gradlew :app:testDebugUnitTest`
+- 静态检查：`./gradlew :app:lintDebug`
+- 正式包：`./gradlew :app:assembleRelease`（默认未签名，产物在 `app/build/outputs/apk/release/`）
 
-**单机体验**：设置页打开「演示模式」（或首页权限提示条里的「用演示模式」），
-进入传输面板即可发消息/发文件，数据在本机回环收发，历史里能看到记录。
+### 发布签名
 
-**两台设备**：都安装后，首页点「搜索设备」→ 点列表里的对端 → 对端弹出连接确认点「连接」，
-状态变为「已连接（组主/组员）」后进入传输面板互发。
+正式上架需要使用你自己的密钥库，切勿提交私钥：
+
+1. 将 `keystore.properties.example` 复制为 `keystore.properties`，填入密钥库路径与密码
+2. 生成密钥库示例：
+   `keytool -genkeypair -v -keystore release.jks -alias ptp-release -keyalg RSA -keysize 2048 -validity 10000`
+3. `keystore.properties`、`*.jks`、`*.keystore` 已在 `.gitignore` 中忽略
+4. 配置后再次执行 `./gradlew :app:assembleRelease` 即产出已签名 APK
+
+**使用方式**：两台设备都安装后，首页点「搜索设备」→ 点列表里的对端 → 对端弹出连接确认点「连接」，
+状态变为「已连接（组主/组员）」后进入传输面板互发文本与文件；首次连接需双方核对 6 位配对码。
 
 ## 测试
 

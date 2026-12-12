@@ -22,11 +22,4 @@
 
     <!-- 描边与分隔 -->
     <color name="divider">#FF2A382F</color>
-
-    <!-- 兼容别名：保留旧引用，统一指向新的语义色 -->
-    <color name="font">@color/text_primary</color>
-    <color name="button">@color/primary_dark</color>
-    <color name="line">@color/surface_variant</color>
-    <color name="white">#FFFFFFFF</color>
-    <color name="black">#FF000000</color>
 </resources>

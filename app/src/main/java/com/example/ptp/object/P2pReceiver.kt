@@ -1,6 +1,7 @@
 package com.example.ptp.`object`
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -9,7 +10,6 @@ import android.content.pm.PackageManager
 import android.net.wifi.p2p.WifiP2pDeviceList
 import android.net.wifi.p2p.WifiP2pInfo
 import android.net.wifi.p2p.WifiP2pManager
-import android.util.Log
 import androidx.core.content.ContextCompat
 import com.example.ptp.MyApp
 import com.example.ptp.composition.Peer
@@ -30,6 +30,7 @@ class P2pReceiver(
         addAction(WifiP2pManager.WIFI_P2P_THIS_DEVICE_CHANGED_ACTION)
     }
 
+    @SuppressLint("MissingPermission") // onReceive 开头已通过 checkSelfPermission 显式校验
     override fun onReceive(context: Context, intent: Intent) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.NEARBY_WIFI_DEVICES)
             != PackageManager.PERMISSION_GRANTED
@@ -44,7 +45,6 @@ class P2pReceiver(
                     val list = peers?.deviceList.orEmpty()
                         .map { Peer(address = it.deviceAddress, name = it.deviceName) }
                     store.update(list)
-                    Log.d(TAG, "peers=${list.size}")
                 }
             }
 
@@ -58,21 +58,11 @@ class P2pReceiver(
                         )
                     }
                     store.updateConnection(connection)
-                    Log.d(TAG, "connection=$connection")
                 }
             }
 
-            WifiP2pManager.WIFI_P2P_STATE_CHANGED_ACTION -> {
-                val enabled = intent.getIntExtra(WifiP2pManager.EXTRA_WIFI_STATE, -1) ==
-                        WifiP2pManager.WIFI_P2P_STATE_ENABLED
-                Log.d(TAG, "P2P enabled=$enabled")
-            }
-
+            WifiP2pManager.WIFI_P2P_STATE_CHANGED_ACTION,
             WifiP2pManager.WIFI_P2P_THIS_DEVICE_CHANGED_ACTION -> Unit
         }
-    }
-
-    private companion object {
-        const val TAG = "P2pReceiver"
     }
 }

@@ -1,12 +1,12 @@
 package com.example.ptp.helper
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Context.WIFI_P2P_SERVICE
 import android.content.pm.PackageManager
 import android.net.wifi.p2p.WifiP2pConfig
 import android.net.wifi.p2p.WifiP2pManager
-import android.util.Log
 import androidx.core.content.ContextCompat
 import com.example.ptp.MyApp
 import com.example.ptp.composition.Peer
@@ -37,19 +37,13 @@ class P2pHelper(private val context: Context) {
         Manifest.permission.NEARBY_WIFI_DEVICES
     ) == PackageManager.PERMISSION_GRANTED
 
+    @SuppressLint("MissingPermission") // 已在下方通过 hasPermission() 显式校验
     fun discover(onResult: (success: Boolean, reason: Int) -> Unit = { _, _ -> }) {
         val channel = channel ?: return onResult(false, -1)
         if (!hasPermission()) return onResult(false, -2)
         manager?.discoverPeers(channel, object : WifiP2pManager.ActionListener {
-            override fun onSuccess() {
-                Log.d(TAG, "discoverPeers ok")
-                onResult(true, 0)
-            }
-
-            override fun onFailure(reason: Int) {
-                Log.d(TAG, "discoverPeers failed: $reason")
-                onResult(false, reason)
-            }
+            override fun onSuccess() = onResult(true, 0)
+            override fun onFailure(reason: Int) = onResult(false, reason)
         }) ?: onResult(false, -1)
     }
 
@@ -85,6 +79,7 @@ class P2pHelper(private val context: Context) {
         })
     }
 
+    @SuppressLint("MissingPermission") // 已在 connect() 中通过 hasPermission() 显式校验
     private fun doConnect(
         channel: WifiP2pManager.Channel,
         config: WifiP2pConfig,
@@ -92,11 +87,7 @@ class P2pHelper(private val context: Context) {
         onResult: (Boolean, Int) -> Unit
     ) {
         manager?.connect(channel, config, object : WifiP2pManager.ActionListener {
-            override fun onSuccess() {
-                Log.d(TAG, "connect request accepted")
-                onResult(true, 0)
-            }
-
+            override fun onSuccess() = onResult(true, 0)
             override fun onFailure(reason: Int) {
                 if (reason == WifiP2pManager.BUSY && !retried) {
                     manager?.removeGroup(channel, object : WifiP2pManager.ActionListener {
@@ -108,9 +99,5 @@ class P2pHelper(private val context: Context) {
                 }
             }
         }) ?: onResult(false, -1)
-    }
-
-    private companion object {
-        const val TAG = "P2pHelper"
     }
 }

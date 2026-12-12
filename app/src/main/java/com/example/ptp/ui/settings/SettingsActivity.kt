@@ -34,7 +34,8 @@ class SettingsActivity : AppCompatActivity(R.layout.activity_settings) {
         val nameInput = findViewById<EditText>(R.id.deviceNameInput)
         val autoAccept = findViewById<Switch>(R.id.autoAcceptSwitch)
 
-        findViewById<TextView>(R.id.receivedDir).text = "接收目录：${viewModel.receivedDirPath}"
+        findViewById<TextView>(R.id.receivedDir).text =
+            getString(R.string.received_dir, viewModel.receivedDirPath)
         nameInput.setText(viewModel.settings.value.deviceName)
 
         findViewById<Button>(R.id.back).setOnClickListener { finish() }

@@ -60,7 +60,8 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
         overlay = findViewById(R.id.stateOverlay)
         banner = findViewById(R.id.permissionBanner)
 
-        findViewById<TextView>(R.id.deviceName).text = "本机：${container.settingsStore.settings.value.deviceName}"
+        findViewById<TextView>(R.id.deviceName).text =
+            getString(R.string.device_name, container.settingsStore.settings.value.deviceName)
 
         val list = findViewById<RecyclerView>(R.id.peerList)
         list.layoutManager = LinearLayoutManager(this)
@@ -117,9 +118,9 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
                         if (ranked.isEmpty()) {
                             val state = viewModel.connection.value
                             if (state is ConnectionState.Scanning) {
-                                overlay.showLoading("正在搜索附近设备…")
+                                overlay.showLoading(getString(R.string.searching))
                             } else {
-                                overlay.showEmpty("还没有发现设备", "搜索设备") { startScan() }
+                                overlay.showEmpty(getString(R.string.empty_peers), getString(R.string.scan_devices)) { startScan() }
                             }
                         } else {
                             overlay.hide()
@@ -140,7 +141,8 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
                 }
                 launch {
                     viewModel.settings.collect { settings ->
-                        findViewById<TextView>(R.id.deviceName).text = "本机：${settings.deviceName}"
+                        findViewById<TextView>(R.id.deviceName).text =
+                            getString(R.string.device_name, settings.deviceName)
                     }
                 }
                 launch {
@@ -183,7 +185,7 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
             return
         }
         banner.visibility = View.GONE
-        overlay.showLoading("正在搜索附近设备…")
+        overlay.showLoading(getString(R.string.searching))
         viewModel.scan()
     }
 
