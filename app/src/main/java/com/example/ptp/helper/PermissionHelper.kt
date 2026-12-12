@@ -44,6 +44,9 @@ class PermissionHelper(private val activity: AppCompatActivity) {
     fun requestNotificationsIfNeeded(onResult: (Boolean) -> Unit = {}) =
         request(Manifest.permission.POST_NOTIFICATIONS, onResult)
 
+    fun requestRecordAudio(onResult: (Boolean) -> Unit) =
+        request(Manifest.permission.RECORD_AUDIO, onResult)
+
     /** 用户勾选了“不再询问”时，去系统设置里开权限 */
     fun openAppSettings() {
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
