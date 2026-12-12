@@ -44,4 +44,15 @@
     <string name="received_dir">接收目录：%1$s</string>
     <string name="clear_history">清空传输历史</string>
     <string name="about">pTp · Wi-Fi Direct 局域网互传\n支持文本消息与文件断点续传，传输记录本地持久化。</string>
+
+    <!-- 社交 -->
+    <string name="social">群聊</string>
+    <string name="social_title">群聊与消息</string>
+    <string name="social_new_chat">发起聊天</string>
+    <string name="social_pick_member">选择接收对象</string>
+    <string name="social_pick_hint">点击成员发起私聊，或选择下方的群聊发给全体成员</string>
+    <string name="social_group_chat">群聊 · 发给全体成员</string>
+    <string name="social_input_hint">输入消息…</string>
+    <string name="social_voice">语音</string>
+    <string name="social_voice_stop">发送语音</string>
 </resources>

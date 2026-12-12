@@ -72,6 +72,9 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
         findViewById<Button>(R.id.openTransfer).setOnClickListener {
             startActivity(Intent(this, TransferActivity::class.java))
         }
+        findViewById<Button>(R.id.openSocial).setOnClickListener {
+            startActivity(Intent(this, com.example.ptp.ui.social.ConversationListActivity::class.java))
+        }
         findViewById<Button>(R.id.openHistory).setOnClickListener {
             startActivity(Intent(this, HistoryActivity::class.java))
         }

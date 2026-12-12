@@ -52,6 +52,20 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.social.ConversationListActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.social.MemberPickerActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.social.ChatActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.share.ShareReceiverActivity"
             android:excludeFromRecents="true"
             android:exported="true"
