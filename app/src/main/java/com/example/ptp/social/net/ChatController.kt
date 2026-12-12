@@ -105,8 +105,24 @@ class ChatController(private val container: AppContainer) {
         server?.publishFromSelf(frame) ?: client?.send(frame)
     }
 
-    /** 收到/本机发出的消息：写入本地会话 */
+    /**
+     * 收到/本机发出的消息：写入本地会话。
+     * hub 会看到所有转发的帧，但只应记录自己参与的消息（群聊或发给自己的私聊），
+     * 避免把他人私聊记到本机。
+     */
     private fun onFrame(frame: ChatFrame) {
+        val target = when (frame) {
+            is ChatFrame.Text -> frame.targetId
+            is ChatFrame.Voice -> frame.targetId
+            else -> return
+        }
+        val fromSelf = when (frame) {
+            is ChatFrame.Text -> frame.fromId == selfId
+            is ChatFrame.Voice -> frame.fromId == selfId
+            else -> false
+        }
+        if (!fromSelf && target.isNotEmpty() && target != selfId) return
+
         when (frame) {
             is ChatFrame.Text -> {
                 val outgoing = frame.fromId == selfId
