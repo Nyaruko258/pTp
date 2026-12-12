@@ -1,6 +1,7 @@
 package com.example.ptp.social.net
 
 import com.example.ptp.AppContainer
+import com.example.ptp.social.audio.VoiceFiles
 import com.example.ptp.social.data.ChatMessage
 import com.example.ptp.social.data.Conversation
 import com.example.ptp.social.data.Member
@@ -28,6 +29,7 @@ class ChatController(private val container: AppContainer) {
 
     private var server: ChatServer? = null
     private var client: ChatClient? = null
+    private var clientHost: String? = null
 
     private val selfId: String
         get() = container.settingsStore.settings.value.deviceId
@@ -65,8 +67,10 @@ class ChatController(private val container: AppContainer) {
 
     private fun becomeClient(host: String) {
         stopServer()
-        val c = client
-        if (c == null) {
+        // 组主地址变化（重新组网）时重建 client；否则复用，connect 内部会自动重连
+        if (client == null || clientHost != host) {
+            stopClient()
+            clientHost = host
             client = ChatClient(
                 host = host,
                 selfId = selfId,
@@ -74,9 +78,6 @@ class ChatController(private val container: AppContainer) {
                 onFrame = ::onFrame,
                 onMembers = { _members.value = it }
             ).also { it.connect { ok -> _connected.value = ok } }
-        } else if (!c.connected) {
-            // client 存在但未连上（如首次连接时 hub 尚未就绪），重连
-            c.connect { ok -> _connected.value = ok }
         }
         _role.value = "群成员"
     }
@@ -186,9 +187,9 @@ class ChatController(private val container: AppContainer) {
 
     private fun saveVoice(id: String, audio: ByteArray): String {
         val dir = container.voiceDir().apply { mkdirs() }
-        val file = java.io.File(dir, "$id.m4a")
-        runCatching { file.writeBytes(audio) }
-        return file.absolutePath
+        val file = java.io.File(dir, VoiceFiles.fileName(id))
+        val ok = runCatching { file.writeBytes(audio) }.isSuccess
+        return if (ok) file.absolutePath else ""
     }
 
     fun stop() {

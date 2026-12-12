@@ -91,6 +91,8 @@ class ChatActivity : AppCompatActivity(R.layout.activity_chat) {
                 return
             }
             viewModel.sendVoice(conversationId, audio, duration)
+            // 临时录音文件已由 ChatController 落盘为消息附件，删除原始文件避免残留
+            file.delete()
         } else {
             permissionHelper.requestRecordAudio { granted ->
                 if (!granted) {
@@ -109,10 +111,18 @@ class ChatActivity : AppCompatActivity(R.layout.activity_chat) {
     }
 
     private fun playVoice(path: String) {
+        if (path.isBlank()) {
+            Toast.makeText(this, "语音文件已丢失", Toast.LENGTH_SHORT).show()
+            return
+        }
         val file = File(path)
-        if (!file.exists()) return
+        if (!file.exists()) {
+            Toast.makeText(this, "语音文件不存在", Toast.LENGTH_SHORT).show()
+            return
+        }
         val p = player ?: VoicePlayer().also { player = it }
-        p.play(file)
+        val ok = p.play(file)
+        if (!ok) Toast.makeText(this, "语音播放失败", Toast.LENGTH_SHORT).show()
     }
 
     override fun onDestroy() {

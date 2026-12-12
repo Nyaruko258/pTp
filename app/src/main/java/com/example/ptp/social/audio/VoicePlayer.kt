@@ -12,9 +12,9 @@ class VoicePlayer {
 
     val isPlaying: Boolean get() = player?.isPlaying == true
 
-    fun play(file: File, onComplete: () -> Unit = {}) {
+    fun play(file: File, onComplete: () -> Unit = {}): Boolean {
         stop()
-        runCatching {
+        return runCatching {
             player = MediaPlayer().apply {
                 setDataSource(file.absolutePath)
                 setOnCompletionListener { onComplete(); stop() }
@@ -22,7 +22,7 @@ class VoicePlayer {
                 start()
             }
             playingPath = file.absolutePath
-        }
+        }.isSuccess
     }
 
     fun stop() {

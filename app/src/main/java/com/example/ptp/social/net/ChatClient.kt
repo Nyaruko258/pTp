@@ -27,6 +27,7 @@ class ChatClient(
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 ) {
     private val clientScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Volatile private var closing = false
     private var socket: Socket? = null
     private var out: DataOutputStream? = null
     private var readJob: Job? = null
@@ -34,60 +35,69 @@ class ChatClient(
     private val writeLock = Any()
 
     private companion object {
-        const val CONNECT_ATTEMPTS = 5
         const val CONNECT_TIMEOUT_MS = 3000
         const val CONNECT_RETRY_DELAY_MS = 1000L
+        const val RECONNECT_DELAY_MS = 3000L
     }
 
     val connected: Boolean get() = socket?.isConnected == true && out != null
 
     fun connect(onResult: (Boolean) -> Unit = {}) {
+        if (closing) return
         if (readJob?.isActive == true) return
         readJob = clientScope.launch(Dispatchers.IO) {
-            val s = connectWithRetry()
-            if (s == null) {
-                onResult(false)
-                return@launch
-            }
-            socket = s
-            out = DataOutputStream(s.getOutputStream())
-            val input = DataInputStream(s.getInputStream())
-            send(ChatFrame.Join(selfId, selfName))
-            onResult(true)
-
-            pingJob = clientScope.launch(Dispatchers.IO) {
-                while (isActive) {
-                    delay(15_000)
-                    send(ChatFrame.Ping)
+            // 持续连接：连上后进入读写循环，断开/失败后自动重连，直到 close()
+            while (!closing) {
+                val s = connectOnce()
+                if (s == null) {
+                    onResult(false)
+                    delay(RECONNECT_DELAY_MS)
+                    continue
                 }
-            }
+                socket = s
+                out = DataOutputStream(s.getOutputStream())
+                val input = DataInputStream(s.getInputStream())
+                send(ChatFrame.Join(selfId, selfName))
+                onResult(true)
 
-            try {
-                while (clientScope.isActive && !s.isClosed) {
-                    val frame = ChatProtocol.read(input) ?: break
-                    when (frame) {
-                        is ChatFrame.Members -> onMembers(frame.list)
-                        is ChatFrame.Text, is ChatFrame.Voice -> onFrame(frame)
-                        else -> Unit
+                pingJob = clientScope.launch(Dispatchers.IO) {
+                    while (isActive) {
+                        delay(15_000)
+                        send(ChatFrame.Ping)
                     }
                 }
-            } catch (_: Exception) {
-            } finally {
-                pingJob?.cancel()
-                runCatching { s.close() }
-                socket = null
-                out = null
+
+                try {
+                    while (clientScope.isActive && !s.isClosed) {
+                        val frame = ChatProtocol.read(input) ?: break
+                        when (frame) {
+                            is ChatFrame.Members -> onMembers(frame.list)
+                            is ChatFrame.Text, is ChatFrame.Voice -> onFrame(frame)
+                            else -> Unit
+                        }
+                    }
+                } catch (_: Exception) {
+                } finally {
+                    pingJob?.cancel()
+                    runCatching { s.close() }
+                    socket = null
+                    out = null
+                }
+                // 意外断开：通知并自动重连
+                if (closing) return@launch
+                onResult(false)
+                delay(RECONNECT_DELAY_MS)
             }
         }
     }
 
-    /** 连接 hub，带重试（首次连接时 hub 可能尚未就绪） */
-    private suspend fun connectWithRetry(): Socket? {
-        repeat(CONNECT_ATTEMPTS) { attempt ->
+    /** 单次连接（快速重试若干次，首次连接时 hub 可能尚未就绪） */
+    private suspend fun connectOnce(): Socket? {
+        repeat(5) { attempt ->
             runCatching {
                 Socket().also { it.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS) }
             }.onSuccess { return it }
-            if (attempt < CONNECT_ATTEMPTS - 1) delay(CONNECT_RETRY_DELAY_MS)
+            if (attempt < 4) delay(CONNECT_RETRY_DELAY_MS)
         }
         return null
     }
@@ -98,6 +108,7 @@ class ChatClient(
     }
 
     fun close() {
+        closing = true
         pingJob?.cancel()
         readJob?.cancel()
         runCatching { socket?.close() }
