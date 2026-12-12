@@ -50,6 +50,7 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
     private lateinit var statusView: TextView
     private lateinit var overlay: StateOverlay
     private lateinit var banner: View
+    private lateinit var disconnectButton: Button
     private var p2pReceiver: P2pReceiver? = null
     private var pairDialogShowing = false
 
@@ -59,6 +60,7 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
         statusView = findViewById(R.id.connectionStatus)
         overlay = findViewById(R.id.stateOverlay)
         banner = findViewById(R.id.permissionBanner)
+        disconnectButton = findViewById(R.id.disconnect)
 
         findViewById<TextView>(R.id.deviceName).text =
             getString(R.string.device_name, container.settingsStore.settings.value.deviceName)
@@ -72,6 +74,7 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
         findViewById<Button>(R.id.openTransfer).setOnClickListener {
             startActivity(Intent(this, TransferActivity::class.java))
         }
+        disconnectButton.setOnClickListener { viewModel.disconnect() }
         findViewById<Button>(R.id.openSocial).setOnClickListener {
             startActivity(Intent(this, com.example.ptp.ui.social.ConversationListActivity::class.java))
         }
@@ -140,6 +143,8 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
                                 "已连接 ${state.peerName}（${if (state.isGroupOwner) "组主" else "组员"}）"
                             is ConnectionState.Failed -> "连接失败：${state.message}"
                         }
+                        disconnectButton.visibility =
+                            if (state is ConnectionState.Connected) View.VISIBLE else View.GONE
                     }
                 }
                 launch {

@@ -30,7 +30,7 @@ class ChatController(private val container: AppContainer) {
     private var client: ChatClient? = null
 
     private val selfId: String
-        get() = container.settingsStore.settings.value.deviceName
+        get() = container.settingsStore.settings.value.deviceId
 
     private val selfName: String
         get() = container.settingsStore.settings.value.deviceName
@@ -50,28 +50,34 @@ class ChatController(private val container: AppContainer) {
     }
 
     private fun becomeHost() {
-        if (server != null) return
         stopClient()
-        server = ChatServer(
-            selfId = selfId,
-            selfName = selfName,
-            onFrame = ::onFrame,
-            onMembers = { _members.value = it }
-        ).also { it.start() }
+        if (server == null) {
+            server = ChatServer(
+                selfId = selfId,
+                selfName = selfName,
+                onFrame = ::onFrame,
+                onMembers = { _members.value = it }
+            ).also { it.start() }
+        }
         _role.value = "群主（中心节点）"
         _connected.value = true
     }
 
     private fun becomeClient(host: String) {
-        if (client != null) return
         stopServer()
-        client = ChatClient(
-            host = host,
-            selfId = selfId,
-            selfName = selfName,
-            onFrame = ::onFrame,
-            onMembers = { _members.value = it }
-        ).also { c -> c.connect { ok -> _connected.value = ok } }
+        val c = client
+        if (c == null) {
+            client = ChatClient(
+                host = host,
+                selfId = selfId,
+                selfName = selfName,
+                onFrame = ::onFrame,
+                onMembers = { _members.value = it }
+            ).also { it.connect { ok -> _connected.value = ok } }
+        } else if (!c.connected) {
+            // client 存在但未连上（如首次连接时 hub 尚未就绪），重连
+            c.connect { ok -> _connected.value = ok }
+        }
         _role.value = "群成员"
     }
 
@@ -102,7 +108,15 @@ class ChatController(private val container: AppContainer) {
     }
 
     private fun dispatch(frame: ChatFrame) {
-        server?.publishFromSelf(frame) ?: client?.send(frame)
+        val s = server
+        if (s != null) {
+            // hub 本机发送：publishFromSelf 内部已路由 + 记录本地
+            s.publishFromSelf(frame)
+        } else {
+            // client 发送：写 socket 给 hub，并本地记录（否则自己的消息不可见）
+            client?.send(frame)
+            onFrame(frame)
+        }
     }
 
     /**
@@ -184,6 +198,9 @@ class ChatController(private val container: AppContainer) {
         _role.value = "未连接"
         _members.value = emptyList()
     }
+
+    /** 显式断开：清理 hub/client，供 UI 主动断开使用 */
+    fun disconnect() = stop()
 
     private fun stopServer() {
         server?.close()

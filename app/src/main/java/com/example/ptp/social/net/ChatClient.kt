@@ -33,21 +33,25 @@ class ChatClient(
     private var pingJob: Job? = null
     private val writeLock = Any()
 
+    private companion object {
+        const val CONNECT_ATTEMPTS = 5
+        const val CONNECT_TIMEOUT_MS = 3000
+        const val CONNECT_RETRY_DELAY_MS = 1000L
+    }
+
     val connected: Boolean get() = socket?.isConnected == true && out != null
 
     fun connect(onResult: (Boolean) -> Unit = {}) {
         if (readJob?.isActive == true) return
         readJob = clientScope.launch(Dispatchers.IO) {
-            val ok = runCatching {
-                Socket().also { it.connect(InetSocketAddress(host, port), 3000) }
-            }.getOrNull()
-            if (ok == null) {
+            val s = connectWithRetry()
+            if (s == null) {
                 onResult(false)
                 return@launch
             }
-            socket = ok
-            out = DataOutputStream(ok.getOutputStream())
-            val input = DataInputStream(ok.getInputStream())
+            socket = s
+            out = DataOutputStream(s.getOutputStream())
+            val input = DataInputStream(s.getInputStream())
             send(ChatFrame.Join(selfId, selfName))
             onResult(true)
 
@@ -59,7 +63,7 @@ class ChatClient(
             }
 
             try {
-                while (clientScope.isActive && !ok.isClosed) {
+                while (clientScope.isActive && !s.isClosed) {
                     val frame = ChatProtocol.read(input) ?: break
                     when (frame) {
                         is ChatFrame.Members -> onMembers(frame.list)
@@ -70,11 +74,22 @@ class ChatClient(
             } catch (_: Exception) {
             } finally {
                 pingJob?.cancel()
-                runCatching { ok.close() }
+                runCatching { s.close() }
                 socket = null
                 out = null
             }
         }
+    }
+
+    /** 连接 hub，带重试（首次连接时 hub 可能尚未就绪） */
+    private suspend fun connectWithRetry(): Socket? {
+        repeat(CONNECT_ATTEMPTS) { attempt ->
+            runCatching {
+                Socket().also { it.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS) }
+            }.onSuccess { return it }
+            if (attempt < CONNECT_ATTEMPTS - 1) delay(CONNECT_RETRY_DELAY_MS)
+        }
+        return null
     }
 
     fun send(frame: ChatFrame) {

@@ -60,7 +60,7 @@ class ChatStore(
                 val unread = if (m.outgoing) 0 else _messages.value.count {
                     it.conversationId == m.conversationId && !it.outgoing
                 }
-                Conversation(m.id, name, isGroup, m.text.ifBlank { "[语音]" }, m.timestamp, unread)
+                Conversation(m.conversationId, name, isGroup, m.text.ifBlank { "[语音]" }, m.timestamp, unread)
             }
     }
 

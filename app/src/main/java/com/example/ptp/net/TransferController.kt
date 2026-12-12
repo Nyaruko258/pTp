@@ -138,7 +138,9 @@ class TransferController(
 
     fun disconnect() {
         container.p2pHelper.disconnect()
+        container.chatController.disconnect()
         cleanupConnection()
+        container.peerStore.updateConnection(null)
         _connection.value = ConnectionState.Idle
     }
 
@@ -153,12 +155,7 @@ class TransferController(
                 log("组网已断开")
             }
             _connection.value = ConnectionState.Idle
-            transfer?.close()
-            transfer = null
-            _active.value = null
-            _pairCode.value = null
-            _paired.value = false
-            stopService()
+            cleanupConnection()
             return
         }
 
@@ -379,6 +376,7 @@ class TransferController(
     private fun cleanupConnection() {
         transfer?.close()
         transfer = null
+        connectedPeer = null
         _active.value = null
         _pairCode.value = null
         _paired.value = false

@@ -4,9 +4,12 @@ import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.util.UUID
 
 /** 应用设置 */
 data class AppSettings(
+    /** 稳定设备标识（首次生成后持久化，用于聊天身份，不随改名变化） */
+    val deviceId: String,
     val deviceName: String,
     val autoAccept: Boolean
 )
@@ -22,11 +25,16 @@ class SettingsStore(context: Context) {
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
 
     private fun read(): AppSettings {
+        val deviceId = prefs.getString(KEY_DEVICE_ID, null)?.takeIf { it.isNotBlank() }
+            ?: UUID.randomUUID().toString().also {
+                prefs.edit().putString(KEY_DEVICE_ID, it).apply()
+            }
         val stored = prefs.getString(KEY_NAME, null)?.takeIf { it.isNotBlank() }
         val name = stored ?: "pTp-${(1000..9999).random()}".also {
             prefs.edit().putString(KEY_NAME, it).apply()
         }
         return AppSettings(
+            deviceId = deviceId,
             deviceName = name,
             autoAccept = prefs.getBoolean(KEY_AUTO_ACCEPT, true)
         )
@@ -56,6 +64,7 @@ class SettingsStore(context: Context) {
     }
 
     private companion object {
+        const val KEY_DEVICE_ID = "device_id"
         const val KEY_NAME = "device_name"
         const val KEY_AUTO_ACCEPT = "auto_accept"
         const val KEY_FAVORITES = "favorites"

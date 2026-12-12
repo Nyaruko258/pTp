@@ -125,6 +125,15 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/space_sm"
             android:text="@string/open_transfer" />
+
+        <Button
+            android:id="@+id/disconnect"
+            style="@style/Widget.PTp.Button.Outline"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_sm"
+            android:text="@string/disconnect"
+            android:visibility="gone" />
     </LinearLayout>
 
     <!-- 设备列表 -->
