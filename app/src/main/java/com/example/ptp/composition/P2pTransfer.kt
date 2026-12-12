@@ -174,18 +174,6 @@ class P2pTransfer(
         }
     }
 
-    fun connectLoopback() {
-        if (connectJob?.isActive == true) return
-        connectJob = scope.launch(Dispatchers.IO) {
-            try {
-                attach(openSocket("127.0.0.1"), asServer = false)
-                log("演示模式：已连到本机 127.0.0.1:$port")
-            } catch (e: Exception) {
-                log("演示模式连接失败：${e.message}")
-            }
-        }
-    }
-
     fun isConnected(): Boolean = socket?.isConnected == true && out != null
 
     /** 发一条文本 */

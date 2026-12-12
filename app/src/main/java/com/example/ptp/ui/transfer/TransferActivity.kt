@@ -80,7 +80,7 @@ class TransferActivity : AppCompatActivity(R.layout.activity_transfer) {
 
         findViewById<Button>(R.id.sendFile).setOnClickListener {
             if (!viewModel.isConnected()) {
-                Toast.makeText(this, "还没有连接，先在首页连接设备或开启演示模式", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "还没有连接，请先回到首页搜索并连接设备", Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
             runCatching { pickFiles.launch(arrayOf("*/*")) }
@@ -118,7 +118,7 @@ class TransferActivity : AppCompatActivity(R.layout.activity_transfer) {
                 launch {
                     viewModel.connection.collect { state ->
                         statusView.text = when (state) {
-                            is ConnectionState.Idle -> "未连接：回到首页搜索设备，或使用演示模式"
+                            is ConnectionState.Idle -> "未连接：请回到首页搜索设备"
                             is ConnectionState.Scanning -> "正在搜索…"
                             is ConnectionState.Connecting -> "正在连接 ${state.peerName}…"
                             is ConnectionState.Connected ->

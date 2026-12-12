@@ -11,7 +11,7 @@ import androidx.core.content.ContextCompat
 
 /**
  * 权限申请封装：用 Activity Result API 在构造期注册（避免 RESUMED 时注册崩溃）。
- * 拒绝后不会阻塞业务，调用方可以给出替代方案（如演示模式）。
+ * 拒绝后不会阻塞业务，调用方可以给出相应的引导与替代方案。
  */
 class PermissionHelper(private val activity: AppCompatActivity) {
 

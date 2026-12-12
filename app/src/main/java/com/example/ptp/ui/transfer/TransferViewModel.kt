@@ -20,7 +20,6 @@ class TransferViewModel(private val container: AppContainer) : ViewModel() {
     val connection: StateFlow<ConnectionState> = container.controller.connection
     val active: StateFlow<ActiveTransfer?> = container.controller.active
     val logs: StateFlow<List<String>> = container.controller.logs
-    val demoMode: StateFlow<Boolean> = container.controller.demoMode
     val pairCode: StateFlow<String?> = container.controller.pairCode
     val paired: StateFlow<Boolean> = container.controller.paired
 

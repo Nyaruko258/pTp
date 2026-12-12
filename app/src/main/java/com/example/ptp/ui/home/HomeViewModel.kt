@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 /**
- * 首页逻辑：设备列表 + 推荐排序 + 连接状态 + 演示模式。
+ * 首页逻辑：设备列表 + 推荐排序 + 连接状态。
  */
 class HomeViewModel(private val container: AppContainer) : ViewModel() {
 
@@ -28,7 +28,6 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
 
     val connection: StateFlow<ConnectionState> = container.controller.connection
     val settings: StateFlow<AppSettings> = container.settingsStore.settings
-    val demoMode: StateFlow<Boolean> = container.controller.demoMode
     val pairCode: StateFlow<String?> = container.controller.pairCode
     val paired: StateFlow<Boolean> = container.controller.paired
 
@@ -39,8 +38,6 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     fun toggleFavorite(peer: Peer) = container.settingsStore.toggleFavorite(peer.address)
 
     fun disconnect() = container.controller.disconnect()
-
-    fun startDemo() = container.controller.startDemo()
 
     fun confirmPairing() = container.controller.confirmPairing()
 

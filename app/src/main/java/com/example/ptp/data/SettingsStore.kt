@@ -8,8 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 /** 应用设置 */
 data class AppSettings(
     val deviceName: String,
-    val autoAccept: Boolean,
-    val demoMode: Boolean
+    val autoAccept: Boolean
 )
 
 /**
@@ -29,8 +28,7 @@ class SettingsStore(context: Context) {
         }
         return AppSettings(
             deviceName = name,
-            autoAccept = prefs.getBoolean(KEY_AUTO_ACCEPT, true),
-            demoMode = prefs.getBoolean(KEY_DEMO, false)
+            autoAccept = prefs.getBoolean(KEY_AUTO_ACCEPT, true)
         )
     }
 
@@ -57,15 +55,9 @@ class SettingsStore(context: Context) {
         _settings.value = _settings.value.copy(autoAccept = enabled)
     }
 
-    fun setDemoMode(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_DEMO, enabled).apply()
-        _settings.value = _settings.value.copy(demoMode = enabled)
-    }
-
     private companion object {
         const val KEY_NAME = "device_name"
         const val KEY_AUTO_ACCEPT = "auto_accept"
-        const val KEY_DEMO = "demo_mode"
         const val KEY_FAVORITES = "favorites"
     }
 }

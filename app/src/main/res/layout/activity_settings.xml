@@ -79,14 +79,6 @@
             android:text="自动接收文件"
             android:textColor="@color/font" />
 
-        <Switch
-            android:id="@+id/demoModeSwitch"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="演示模式（本机回环，不需要真实设备）"
-            android:textColor="@color/font" />
-
         <TextView
             android:id="@+id/receivedDir"
             android:layout_width="match_parent"

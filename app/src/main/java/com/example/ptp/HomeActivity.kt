@@ -81,12 +81,11 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
             permissionHelper.requestNearbyDevices { granted ->
                 updatePermissionBanner()
                 if (granted) viewModel.scan()
-                else Toast.makeText(this, "仍可在设置页开启，或使用演示模式", Toast.LENGTH_LONG).show()
+                else Toast.makeText(this, "需要「附近设备」权限才能搜索设备，请到系统设置中开启", Toast.LENGTH_LONG).show()
             }
         }
-        findViewById<Button>(R.id.useDemo).setOnClickListener { startDemoMode() }
 
-        // 权限被永久拒绝时的替代方案
+        // 权限被永久拒绝时，长按提示条可直达系统设置
         banner.setOnLongClickListener {
             permissionHelper.openAppSettings()
             true
@@ -96,9 +95,7 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
         observe()
 
         if (!container.p2pHelper.isSupported()) {
-            overlay.showError("本机不支持 Wi-Fi Direct，可使用演示模式体验收发", "进入演示模式") {
-                startDemoMode()
-            }
+            overlay.showError("本机不支持 Wi-Fi Direct，无法使用局域网互传", null, null)
         }
     }
 
@@ -178,8 +175,8 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
                 if (granted) {
                     viewModel.scan()
                 } else {
-                    overlay.showEmpty("没有搜索权限，可以用演示模式在本机体验收发", "演示模式") {
-                        startDemoMode()
+                    overlay.showEmpty("没有「附近设备」权限，无法搜索设备", "去授权") {
+                        permissionHelper.openAppSettings()
                     }
                 }
             }
@@ -188,11 +185,6 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
         banner.visibility = View.GONE
         overlay.showLoading("正在搜索附近设备…")
         viewModel.scan()
-    }
-
-    private fun startDemoMode() {
-        viewModel.startDemo()
-        startActivity(Intent(this, TransferActivity::class.java))
     }
 
     private fun updatePermissionBanner() {

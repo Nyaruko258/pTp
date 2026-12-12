@@ -82,9 +82,6 @@ class TransferController(
     private val _logs = MutableStateFlow<List<String>>(emptyList())
     val logs: StateFlow<List<String>> = _logs.asStateFlow()
 
-    private val _demoMode = MutableStateFlow(false)
-    val demoMode: StateFlow<Boolean> = _demoMode.asStateFlow()
-
     private val _pairCode = MutableStateFlow<String?>(null)
     val pairCode: StateFlow<String?> = _pairCode.asStateFlow()
 
@@ -92,7 +89,6 @@ class TransferController(
     val paired: StateFlow<Boolean> = _paired.asStateFlow()
 
     private var transfer: P2pTransfer? = null
-    private var demoServer: P2pTransfer? = null
     private var connectedPeer: Peer? = null
     private var serviceRunning = false
 
@@ -100,17 +96,13 @@ class TransferController(
         container.appScope.launch {
             container.peerStore.connectionFlow.collect { connection -> onConnectionChanged(connection) }
         }
-        // 上次退出时开着演示模式的话，启动后恢复
-        if (container.settingsStore.settings.value.demoMode) {
-            startDemo()
-        }
     }
 
     // ---------------------------------------------------------------- 连接
 
     fun discover(onResult: (Boolean) -> Unit = {}) {
         if (!container.p2pHelper.hasPermission()) {
-            log("没有附近设备权限，无法搜索；可以试试演示模式")
+            log("没有附近设备权限，无法搜索")
             _connection.value = ConnectionState.Failed("缺少附近设备权限")
             onResult(false)
             return
@@ -146,7 +138,6 @@ class TransferController(
 
     fun disconnect() {
         container.p2pHelper.disconnect()
-        stopDemo()
         cleanupConnection()
         _connection.value = ConnectionState.Idle
     }
@@ -154,58 +145,9 @@ class TransferController(
     /** 用户核对配对码后确认，双方都确认后启用加密 */
     fun confirmPairing() {
         transfer?.confirmPairing()
-        demoServer?.confirmPairing()
-    }
-
-    /** 演示模式：本机 127.0.0.1 起服务端并连接，不需要 P2P/权限也能走通收发。 */
-    fun startDemo() {
-        if (_demoMode.value) return
-        val dir = container.receivedDir().apply { mkdirs() }
-        _demoMode.value = true
-
-        // 回环两端必须是两个实例，否则同一个实例会互相覆盖 socket
-        demoServer = P2pTransfer(
-            scope = container.appScope,
-            saveDir = dir,
-            onLog = { message -> log("服务端：$message") },
-            onText = ::onTextReceived,
-            onFileReceived = { file, sha, resumed -> onFileReceived(file, sha, resumed) },
-            onReceiveProgress = { name, sent, total ->
-                updateActive(name, sent, total, receiving = true)
-            },
-            shouldAccept = { _, _ -> container.settingsStore.settings.value.autoAccept },
-            onPairCode = { code -> _pairCode.value = code },
-            onPaired = {
-                _paired.value = true
-                _pairCode.value = null
-                log("配对完成，传输已加密")
-            }
-        ).also { it.startServer() }
-
-        _connection.value = ConnectionState.Connected(true, "127.0.0.1", "本机演示")
-        ensureTransfer().connectLoopback()
-        log("演示模式已开启：数据在本机回环收发")
-        startService()
-    }
-
-    fun stopDemo() {
-        if (!_demoMode.value) return
-        _demoMode.value = false
-        demoServer?.close()
-        demoServer = null
-        transfer?.close()
-        transfer = null
-        _active.value = null
-        _pairCode.value = null
-        _paired.value = false
-        if (_connection.value is ConnectionState.Connected) {
-            _connection.value = ConnectionState.Idle
-        }
-        stopService()
     }
 
     private fun onConnectionChanged(connection: com.example.ptp.`object`.P2pConnection?) {
-        if (_demoMode.value) return
         if (connection?.groupFormed != true) {
             if (_connection.value is ConnectionState.Connected) {
                 log("组网已断开")
@@ -337,8 +279,8 @@ class TransferController(
         textContent: String? = null
     ): TransferRecord = TransferRecord(
         id = UUID.randomUUID().toString(),
-        peerName = connectedPeer?.name?.ifBlank { connectedPeer?.address } ?: demoName(),
-        peerAddress = connectedPeer?.address ?: "127.0.0.1",
+        peerName = connectedPeer?.name?.ifBlank { connectedPeer?.address } ?: "未知设备",
+        peerAddress = connectedPeer?.address.orEmpty(),
         fileName = fileName,
         sizeBytes = size,
         transmittedBytes = 0,
@@ -388,8 +330,6 @@ class TransferController(
     fun clearLogs() {
         _logs.value = emptyList()
     }
-
-    private fun demoName(): String = "本机演示"
 
     private fun copyToCache(uri: Uri): File? = runCatching {
         val name = queryDisplayName(uri)?.takeIf { it.isNotBlank() } ?: "shared_file"
