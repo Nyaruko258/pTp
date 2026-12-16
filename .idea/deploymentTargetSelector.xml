@@ -61,10 +61,10 @@
       </SelectionState>
       <SelectionState runConfigName="main">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-11-13T02:58:12.740732400Z">
+        <DropdownSelection timestamp="2026-12-12T12:36:08.943560500Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="LocalEmulator" identifier="path=C:\Users\Stella\.android\avd\Medium_Phone.avd" />
+              <DeviceId pluginId="PhysicalDevice" identifier="serial=C6AQDIUCUWWGLBSS" />
             </handle>
           </Target>
         </DropdownSelection>
