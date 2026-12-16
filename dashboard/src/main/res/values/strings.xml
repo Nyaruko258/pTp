@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">pTp 数据看板</string>
+
+    <string name="dashboard_title">数据看板</string>
+    <string name="dashboard_subtitle">读取 pTp 传输记录生成的统计报告（跨应用数据）</string>
+    <string name="dashboard_transfers">传输总数</string>
+    <string name="dashboard_success_rate">成功率</string>
+    <string name="dashboard_bytes">传输量</string>
+    <string name="dashboard_chart_title">近 7 日传输趋势 · 状态分布</string>
+    <string name="dashboard_export_title">导出数据（CSV）</string>
+    <string name="dashboard_export_transfers">导出传输记录</string>
+    <string name="dashboard_export_hint">导出后通过系统分享选择器发送给其他应用；文件仅存于本应用缓存目录。</string>
+    <string name="dashboard_detail">成功 %1$d · 失败 %2$d · 进行中 %3$d\n发送 %4$d · 接收 %5$d\n文本 %6$d · 文件 %7$d\n涉及对端数 %8$d</string>
+    <string name="dashboard_empty">暂无传输数据\n请先在 pTp 互传中完成文件或文本传输</string>
+    <string name="dashboard_load_failed">读取数据失败：%1$s</string>
+</resources>

@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "pTp"
 include(":app")
+include(":dashboard")

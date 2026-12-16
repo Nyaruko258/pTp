@@ -1,0 +1,8 @@
+com.example.ptp.dashboard-pngs-0 E:\Data\Code\Android\pTp\dashboard\build\generated\res\pngs\debug
+com.example.ptp.dashboard-updated_navigation_xml-1 E:\Data\Code\Android\pTp\dashboard\build\generated\updated_navigation_xml\debug
+com.example.ptp.dashboard-packageDebugResources-2 E:\Data\Code\Android\pTp\dashboard\build\intermediates\incremental\debug\packageDebugResources\merged.dir
+com.example.ptp.dashboard-packageDebugResources-3 E:\Data\Code\Android\pTp\dashboard\build\intermediates\incremental\debug\packageDebugResources\stripped.dir
+com.example.ptp.dashboard-debug-4 E:\Data\Code\Android\pTp\dashboard\build\intermediates\merged_res\debug\mergeDebugResources
+com.example.ptp.dashboard-debug-5 E:\Data\Code\Android\pTp\dashboard\src\debug\res
+com.example.ptp.dashboard-main-6 E:\Data\Code\Android\pTp\dashboard\src\main\res
+gradleHome-0 C:\Users\Stella\.gradle

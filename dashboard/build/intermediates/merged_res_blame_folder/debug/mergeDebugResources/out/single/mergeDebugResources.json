@@ -1,0 +1,98 @@
+[
+    {
+        "merged": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-debug-30:\\drawable_bg_panel.xml.flat",
+        "source": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-main-32:\\drawable\\bg_panel.xml"
+    },
+    {
+        "merged": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-debug-30:\\mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-main-32:\\mipmap-anydpi-v26\\ic_launcher_round.xml"
+    },
+    {
+        "merged": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-debug-30:\\mipmap-xxhdpi_ic_launcher_round_my.webp.flat",
+        "source": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-main-32:\\mipmap-xxhdpi\\ic_launcher_round_my.webp"
+    },
+    {
+        "merged": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-debug-30:\\xml_file_paths.xml.flat",
+        "source": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-main-32:\\xml\\file_paths.xml"
+    },
+    {
+        "merged": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-debug-30:\\drawable_bg_card.xml.flat",
+        "source": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-main-32:\\drawable\\bg_card.xml"
+    },
+    {
+        "merged": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-debug-30:\\mipmap-xxhdpi_ic_launcher.webp.flat",
+        "source": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-main-32:\\mipmap-xxhdpi\\ic_launcher.webp"
+    },
+    {
+        "merged": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-debug-30:\\mipmap-mdpi_ic_launcher.webp.flat",
+        "source": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-main-32:\\mipmap-mdpi\\ic_launcher.webp"
+    },
+    {
+        "merged": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-debug-30:\\mipmap-hdpi_ic_launcher.webp.flat",
+        "source": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-main-32:\\mipmap-hdpi\\ic_launcher.webp"
+    },
+    {
+        "merged": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-debug-30:\\mipmap-xxxhdpi_ic_launcher_round_my.webp.flat",
+        "source": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-main-32:\\mipmap-xxxhdpi\\ic_launcher_round_my.webp"
+    },
+    {
+        "merged": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-debug-30:\\drawable_bg_panel_warning.xml.flat",
+        "source": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-main-32:\\drawable\\bg_panel_warning.xml"
+    },
+    {
+        "merged": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-debug-30:\\layout_activity_dashboard.xml.flat",
+        "source": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-main-32:\\layout\\activity_dashboard.xml"
+    },
+    {
+        "merged": "com.example.ptp.dashboard-debug-30:/drawable_ic_launcher_background.xml.flat",
+        "source": "com.example.ptp.dashboard-main-32:/drawable/ic_launcher_background.xml"
+    },
+    {
+        "merged": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-debug-30:\\mipmap-xhdpi_ic_launcher.webp.flat",
+        "source": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-main-32:\\mipmap-xhdpi\\ic_launcher.webp"
+    },
+    {
+        "merged": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-debug-30:\\mipmap-xxhdpi_ic_launcher_round.webp.flat",
+        "source": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-main-32:\\mipmap-xxhdpi\\ic_launcher_round.webp"
+    },
+    {
+        "merged": "com.example.ptp.dashboard-debug-30:/drawable_ic_launcher_foreground.xml.flat",
+        "source": "com.example.ptp.dashboard-main-32:/drawable/ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-debug-30:\\mipmap-xhdpi_ic_launcher_round_my.webp.flat",
+        "source": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-main-32:\\mipmap-xhdpi\\ic_launcher_round_my.webp"
+    },
+    {
+        "merged": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-debug-30:\\mipmap-xxxhdpi_ic_launcher_round.webp.flat",
+        "source": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-main-32:\\mipmap-xxxhdpi\\ic_launcher_round.webp"
+    },
+    {
+        "merged": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-debug-30:\\mipmap-hdpi_ic_launcher_round_my.webp.flat",
+        "source": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-main-32:\\mipmap-hdpi\\ic_launcher_round_my.webp"
+    },
+    {
+        "merged": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-debug-30:\\mipmap-xhdpi_ic_launcher_round.webp.flat",
+        "source": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-main-32:\\mipmap-xhdpi\\ic_launcher_round.webp"
+    },
+    {
+        "merged": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-debug-30:\\mipmap-xxxhdpi_ic_launcher.webp.flat",
+        "source": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-main-32:\\mipmap-xxxhdpi\\ic_launcher.webp"
+    },
+    {
+        "merged": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-debug-30:\\mipmap-hdpi_ic_launcher_round.webp.flat",
+        "source": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-main-32:\\mipmap-hdpi\\ic_launcher_round.webp"
+    },
+    {
+        "merged": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-debug-30:\\mipmap-mdpi_ic_launcher_round_my.webp.flat",
+        "source": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-main-32:\\mipmap-mdpi\\ic_launcher_round_my.webp"
+    },
+    {
+        "merged": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-debug-30:\\mipmap-mdpi_ic_launcher_round.webp.flat",
+        "source": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-main-32:\\mipmap-mdpi\\ic_launcher_round.webp"
+    },
+    {
+        "merged": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-debug-30:\\mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "C:\\Users\\Stella\\.gradle\\daemon\\9.8.0\\com.example.ptp.dashboard-main-32:\\mipmap-anydpi-v26\\ic_launcher.xml"
+    }
+]

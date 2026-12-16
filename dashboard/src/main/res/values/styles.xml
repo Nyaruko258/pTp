@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 主操作按钮：翡翠绿填充、深色文字、圆角 -->
+    <style name="Widget.PTp.Button" parent="Widget.Material3.Button">
+        <item name="backgroundTint">@color/primary</item>
+        <item name="android:textColor">@color/on_primary</item>
+        <item name="android:textSize">@dimen/text_body</item>
+        <item name="android:textStyle">bold</item>
+        <item name="cornerRadius">@dimen/radius_sm</item>
+        <item name="android:minHeight">44dp</item>
+    </style>
+
+    <!-- 次级按钮：描边样式，用于返回 / 历史 / 设置等 -->
+    <style name="Widget.PTp.Button.Outline" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="strokeColor">@color/divider</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">@dimen/text_body</item>
+        <item name="cornerRadius">@dimen/radius_sm</item>
+        <item name="android:minHeight">44dp</item>
+    </style>
+
+    <!-- 卡片内标题 -->
+    <style name="Text.PTp.Title" parent="">
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">@dimen/text_title</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- 正文 -->
+    <style name="Text.PTp.Body" parent="">
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">@dimen/text_body</item>
+    </style>
+
+    <!-- 次要说明文字 -->
+    <style name="Text.PTp.Caption" parent="">
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textSize">@dimen/text_caption</item>
+    </style>
+</resources>
