@@ -11,7 +11,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- 数据看板伴生模块的读取权限（signature 级：仅同签名 app 可读） -->
+    <permission
+        android:name="com.example.ptp.permission.READ_DASHBOARD"
+        android:protectionLevel="signature" />
 
     <application
         android:name=".MyApp"
@@ -52,20 +56,6 @@
             android:exported="false" />
 
         <activity
-            android:name=".ui.social.ConversationListActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
-
-        <activity
-            android:name=".ui.social.MemberPickerActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".ui.social.ChatActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
-
-        <activity
             android:name=".ui.share.ShareReceiverActivity"
             android:excludeFromRecents="true"
             android:exported="true"
@@ -83,21 +73,12 @@
             </intent-filter>
         </activity>
 
-        <!-- 伴生模块 P2：数据看板，可独立启动 -->
-        <activity
-            android:name=".ui.dashboard.DashboardActivity"
-            android:exported="false" />
-
-        <!-- 分享导出的 CSV 给其他应用 -->
+        <!-- 向独立 dashboard 看板 app 暴露传输记录 JSON -->
         <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.fileprovider"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/file_paths" />
-        </provider>
+            android:name=".data.TransferDataProvider"
+            android:authorities="com.example.ptp.provider"
+            android:exported="true"
+            android:readPermission="com.example.ptp.permission.READ_DASHBOARD" />
 
         <service
             android:name=".net.TransferService"

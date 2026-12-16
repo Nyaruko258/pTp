@@ -24,21 +24,6 @@
             android:textStyle="bold" />
 
         <Button
-            android:id="@+id/openSocial"
-            style="@style/Widget.PTp.Button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/social" />
-
-        <Button
-            android:id="@+id/openDashboard"
-            style="@style/Widget.PTp.Button.Outline"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/space_sm"
-            android:text="@string/dashboard" />
-
-        <Button
             android:id="@+id/openHistory"
             style="@style/Widget.PTp.Button.Outline"
             android:layout_width="wrap_content"

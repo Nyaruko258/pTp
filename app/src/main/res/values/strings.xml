@@ -45,30 +45,4 @@
     <string name="received_dir">接收目录：%1$s</string>
     <string name="clear_history">清空传输历史</string>
     <string name="about">pTp · Wi-Fi Direct 局域网互传\n支持文本消息与文件断点续传，传输记录本地持久化。</string>
-
-    <!-- 社交 -->
-    <string name="social">群聊</string>
-    <string name="social_title">群聊与消息</string>
-    <string name="social_new_chat">发起聊天</string>
-    <string name="social_pick_member">选择接收对象</string>
-    <string name="social_pick_hint">点击成员发起私聊，或选择下方的群聊发给全体成员</string>
-    <string name="social_group_chat">群聊 · 发给全体成员</string>
-    <string name="social_input_hint">输入消息…</string>
-    <string name="social_voice">语音</string>
-    <string name="social_voice_stop">发送语音</string>
-
-    <!-- 伴生模块 P2 · 数据看板 -->
-    <string name="dashboard">看板</string>
-    <string name="dashboard_title">数据看板</string>
-    <string name="dashboard_subtitle">读取本机传输与聊天记录生成的统计报告</string>
-    <string name="dashboard_transfers">传输总数</string>
-    <string name="dashboard_success_rate">成功率</string>
-    <string name="dashboard_bytes">传输量</string>
-    <string name="dashboard_messages">聊天消息</string>
-    <string name="dashboard_chart_title">近 7 日传输趋势 · 状态分布</string>
-    <string name="dashboard_export_title">导出数据（CSV）</string>
-    <string name="dashboard_export_transfers">传输记录</string>
-    <string name="dashboard_export_chats">聊天记录</string>
-    <string name="dashboard_export_hint">导出后通过系统分享选择器发送给其他应用；文件仅存于本应用缓存目录。</string>
-    <string name="dashboard_detail">成功 %1$d · 失败 %2$d · 进行中 %3$d\n发送 %4$d · 接收 %5$d\n文本 %6$d · 文件 %7$d\n语音 %8$d · 群聊 %9$d · 私聊 %10$d\n涉及对端数 %11$d</string>
 </resources>

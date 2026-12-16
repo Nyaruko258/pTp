@@ -138,7 +138,6 @@ class TransferController(
 
     fun disconnect() {
         container.p2pHelper.disconnect()
-        container.chatController.disconnect()
         cleanupConnection()
         container.peerStore.updateConnection(null)
         _connection.value = ConnectionState.Idle

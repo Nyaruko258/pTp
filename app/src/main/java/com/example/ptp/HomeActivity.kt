@@ -75,12 +75,6 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
             startActivity(Intent(this, TransferActivity::class.java))
         }
         disconnectButton.setOnClickListener { viewModel.disconnect() }
-        findViewById<Button>(R.id.openSocial).setOnClickListener {
-            startActivity(Intent(this, com.example.ptp.ui.social.ConversationListActivity::class.java))
-        }
-        findViewById<Button>(R.id.openDashboard).setOnClickListener {
-            startActivity(Intent(this, com.example.ptp.ui.dashboard.DashboardActivity::class.java))
-        }
         findViewById<Button>(R.id.openHistory).setOnClickListener {
             startActivity(Intent(this, HistoryActivity::class.java))
         }
