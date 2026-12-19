@@ -45,16 +45,20 @@ class ChatServer(
             runCatching {
                 ServerSocket().apply {
                     reuseAddress = true
-                    // 绑定 wlan0 地址，使 socket 位于虚拟 Wi-Fi 网络命名空间，跨设备可达（模拟器默认网络为 eth0 NAT）
-                    bind(InetSocketAddress(bindAddr ?: "0.0.0.0", port))
+                    // 无指定地址时用通配端口构造（等价 0.0.0.0，绑定所有接口）
+                    if (bindAddr != null) bind(InetSocketAddress(bindAddr, port))
+                    else bind(InetSocketAddress(port))
                 }
             }.onSuccess { socket ->
+                android.util.Log.i("ChatServer", "已在端口 $port 监听")
                 server = socket
                 notifyMembers()
                 while (serverScope.isActive && !socket.isClosed) {
                     val client = runCatching { socket.accept() }.getOrNull() ?: break
                     serverScope.launch(Dispatchers.IO) { handle(client) }
                 }
+            }.onFailure {
+                android.util.Log.e("ChatServer", "bind 失败", it)
             }
         }
     }

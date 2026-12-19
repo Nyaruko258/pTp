@@ -57,13 +57,15 @@ class ChatController(private val container: AppContainer) {
     }
 
     private fun becomeHost() {
+        container.bindProcessToWlan()
         stopClient()
         if (server == null) {
             server = ChatServer(
                 selfId = selfId,
                 selfName = selfName,
                 onFrame = ::onFrame,
-                onMembers = { _members.value = it }
+                onMembers = { _members.value = it },
+                bindAddr = container.wlanIp()
             ).also { it.start() }
         }
         _role.value = "群主（中心节点）"
@@ -71,6 +73,7 @@ class ChatController(private val container: AppContainer) {
     }
 
     private fun becomeClient(host: String) {
+        container.bindProcessToWlan()
         stopServer()
         // 组主地址变化（重新组网）时重建 client；否则复用，connect 内部会自动重连
         if (client == null || clientHost != host) {
@@ -213,12 +216,14 @@ class ChatController(private val container: AppContainer) {
 
     /** 手动启动为群主（局域网直连/演示模式，绕过 Wi-Fi Direct 组网） */
     fun startAsHost() {
+        android.util.Log.i("ChatController", "startAsHost 调用")
         manualMode = true
         becomeHost()
     }
 
     /** 手动连接群主（局域网直连/演示模式），host 为群主 IP，传空串则走局域网扫描兜底 */
     fun startAsClient(host: String) {
+        android.util.Log.i("ChatController", "startAsClient 调用 host=$host")
         manualMode = true
         becomeClient(host)
     }

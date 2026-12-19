@@ -106,7 +106,12 @@ class ChatClient(
         repeat(3) { attempt ->
             runCatching {
                 Socket().also { it.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS) }
-            }.onSuccess { return it }
+            }.onSuccess {
+                android.util.Log.i("ChatClient", "直连成功 $host:$port")
+                return it
+            }.onFailure { e ->
+                android.util.Log.e("ChatClient", "直连失败 $host:$port: ${e.javaClass.simpleName} ${e.message}")
+            }
             if (attempt < 2) delay(CONNECT_RETRY_DELAY_MS)
         }
         return scanLocalSubnet()
