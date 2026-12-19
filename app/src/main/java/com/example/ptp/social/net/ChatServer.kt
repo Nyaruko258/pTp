@@ -50,7 +50,7 @@ class ChatServer(
                     else bind(InetSocketAddress(port))
                 }
             }.onSuccess { socket ->
-                android.util.Log.i("ChatServer", "已在端口 $port 监听")
+                println("ChatServer: 已在端口 $port 监听")
                 server = socket
                 notifyMembers()
                 while (serverScope.isActive && !socket.isClosed) {
@@ -58,7 +58,7 @@ class ChatServer(
                     serverScope.launch(Dispatchers.IO) { handle(client) }
                 }
             }.onFailure {
-                android.util.Log.e("ChatServer", "bind 失败", it)
+                println("ChatServer: bind 失败 ${it.message}")
             }
         }
     }

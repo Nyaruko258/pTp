@@ -49,6 +49,10 @@ class ConversationListActivity : AppCompatActivity(R.layout.activity_conversatio
             startActivity(Intent(this, MemberPickerActivity::class.java))
         }
         findViewById<Button>(R.id.lanDirect).setOnClickListener { showLanDialog() }
+        findViewById<Button>(R.id.demoMode).setOnClickListener {
+            viewModel.startDemo()
+            Toast.makeText(this, "演示模式已开启：发消息会自动收到回复", Toast.LENGTH_SHORT).show()
+        }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {

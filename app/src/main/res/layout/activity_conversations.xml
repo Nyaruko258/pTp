@@ -37,6 +37,14 @@
             android:text="@string/social_lan" />
 
         <Button
+            android:id="@+id/demoMode"
+            style="@style/Widget.PTp.Button.Outline"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_sm"
+            android:text="@string/social_demo" />
+
+        <Button
             android:id="@+id/newChat"
             style="@style/Widget.PTp.Button"
             android:layout_width="wrap_content"

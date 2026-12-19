@@ -9,6 +9,7 @@ import com.example.ptp.social.data.MessageType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.UUID
 
@@ -34,6 +35,10 @@ class ChatController(private val container: AppContainer) {
     /** 手动直连模式：为 true 时忽略 Wi-Fi Direct 组网状态，避免覆盖手动启动的角色 */
     @Volatile
     private var manualMode = false
+
+    /** 单机演示模式：本机发消息后自动生成「演示对端」回复，供一台设备录制演示视频 */
+    @Volatile
+    private var demoMode = false
 
     private val selfId: String
         get() = container.settingsStore.settings.value.deviceId
@@ -126,6 +131,29 @@ class ChatController(private val container: AppContainer) {
             client?.send(frame)
             onFrame(frame)
         }
+        if (demoMode) scheduleDemoReply(frame)
+    }
+
+    /** 演示模式：本机发消息后，延迟生成一条「演示对端」回复 */
+    private fun scheduleDemoReply(frame: ChatFrame) {
+        val replyText = when (frame) {
+            is ChatFrame.Text -> "收到：${frame.text.take(20)}"
+            is ChatFrame.Voice -> "收到你的语音（${VoiceFiles.formatDuration(frame.durationMs)}）"
+            else -> return
+        }
+        container.appScope.launch {
+            delay(900)
+            onFrame(
+                ChatFrame.Text(
+                    id = UUID.randomUUID().toString(),
+                    fromId = "demo-peer",
+                    fromName = "演示对端",
+                    targetId = "",
+                    text = replyText,
+                    timestamp = System.currentTimeMillis()
+                )
+            )
+        }
     }
 
     /**
@@ -211,21 +239,43 @@ class ChatController(private val container: AppContainer) {
     /** 显式断开：清理 hub/client，供 UI 主动断开使用 */
     fun disconnect() {
         manualMode = false
+        demoMode = false
         stop()
     }
 
     /** 手动启动为群主（局域网直连/演示模式，绕过 Wi-Fi Direct 组网） */
     fun startAsHost() {
-        android.util.Log.i("ChatController", "startAsHost 调用")
+        println("ChatController: startAsHost 调用")
         manualMode = true
+        demoMode = false
         becomeHost()
     }
 
     /** 手动连接群主（局域网直连/演示模式），host 为群主 IP，传空串则走局域网扫描兜底 */
     fun startAsClient(host: String) {
-        android.util.Log.i("ChatController", "startAsClient 调用 host=$host")
+        println("ChatController: startAsClient 调用 host=$host")
         manualMode = true
+        demoMode = false
         becomeClient(host)
+    }
+
+    /** 单机演示模式：本机作为群主 + 虚拟「演示对端」成员，发消息后自动回复 */
+    fun startDemo() {
+        println("ChatController: startDemo 调用")
+        manualMode = true
+        demoMode = true
+        stopClient()
+        if (server == null) {
+            server = ChatServer(
+                selfId = selfId,
+                selfName = selfName,
+                onFrame = ::onFrame,
+                onMembers = { }
+            ).also { it.start() }
+        }
+        _role.value = "群主（演示）"
+        _connected.value = true
+        _members.value = listOf(Member("demo-peer", "演示对端", "127.0.0.1"))
     }
 
     private fun stopServer() {
