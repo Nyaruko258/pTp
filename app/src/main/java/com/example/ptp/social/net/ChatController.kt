@@ -31,6 +31,10 @@ class ChatController(private val container: AppContainer) {
     private var client: ChatClient? = null
     private var clientHost: String? = null
 
+    /** 手动直连模式：为 true 时忽略 Wi-Fi Direct 组网状态，避免覆盖手动启动的角色 */
+    @Volatile
+    private var manualMode = false
+
     private val selfId: String
         get() = container.settingsStore.settings.value.deviceId
 
@@ -41,6 +45,7 @@ class ChatController(private val container: AppContainer) {
     fun start() {
         container.appScope.launch {
             container.peerStore.connectionFlow.collect { connection ->
+                if (manualMode) return@collect
                 when {
                     connection?.groupFormed == true && connection.isGroupOwner -> becomeHost()
                     connection?.groupFormed == true && connection.groupOwnerAddress != null ->
@@ -201,7 +206,22 @@ class ChatController(private val container: AppContainer) {
     }
 
     /** 显式断开：清理 hub/client，供 UI 主动断开使用 */
-    fun disconnect() = stop()
+    fun disconnect() {
+        manualMode = false
+        stop()
+    }
+
+    /** 手动启动为群主（局域网直连/演示模式，绕过 Wi-Fi Direct 组网） */
+    fun startAsHost() {
+        manualMode = true
+        becomeHost()
+    }
+
+    /** 手动连接群主（局域网直连/演示模式），host 为群主 IP，传空串则走局域网扫描兜底 */
+    fun startAsClient(host: String) {
+        manualMode = true
+        becomeClient(host)
+    }
 
     private fun stopServer() {
         server?.close()

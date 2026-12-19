@@ -25,6 +25,7 @@ class ChatServer(
     private val selfName: String,
     private val onFrame: (ChatFrame) -> Unit,
     private val onMembers: (List<Member>) -> Unit,
+    private val bindAddr: String? = null,
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 ) {
     private val serverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -44,7 +45,8 @@ class ChatServer(
             runCatching {
                 ServerSocket().apply {
                     reuseAddress = true
-                    bind(InetSocketAddress(port))
+                    // 绑定 wlan0 地址，使 socket 位于虚拟 Wi-Fi 网络命名空间，跨设备可达（模拟器默认网络为 eth0 NAT）
+                    bind(InetSocketAddress(bindAddr ?: "0.0.0.0", port))
                 }
             }.onSuccess { socket ->
                 server = socket

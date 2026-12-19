@@ -1,6 +1,7 @@
 package com.example.ptp.social.net
 
 import com.example.ptp.social.data.Member
+import android.net.Network
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -31,6 +32,7 @@ class ChatClient(
     private val selfName: String,
     private val onFrame: (ChatFrame) -> Unit,
     private val onMembers: (List<Member>) -> Unit,
+    private val network: Network? = null,
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 ) {
     private val clientScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

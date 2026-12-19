@@ -50,7 +50,11 @@ class P2pHelper(private val context: Context) {
     fun connect(peer: Peer, onResult: (success: Boolean, reason: Int) -> Unit = { _, _ -> }) {
         val channel = channel ?: return onResult(false, -1)
         if (!hasPermission()) return onResult(false, -2)
-        val config = WifiP2pConfig().apply { deviceAddress = peer.address }
+        val config = WifiP2pConfig().apply {
+            deviceAddress = peer.address
+            // 发起方明确当组主（GO），避免双方 groupOwnerIntent 相同导致组协商 tie-breaker 在模拟器上失败
+            groupOwnerIntent = 15
+        }
         doConnect(channel, config, retried = false, onResult = onResult)
     }
 

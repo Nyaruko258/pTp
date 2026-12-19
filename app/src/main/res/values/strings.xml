@@ -50,6 +50,7 @@
     <string name="social">群聊</string>
     <string name="social_title">群聊与消息</string>
     <string name="social_new_chat">发起聊天</string>
+    <string name="social_lan">局域网直连</string>
     <string name="social_pick_member">选择接收对象</string>
     <string name="social_pick_hint">点击成员发起私聊，或选择下方的群聊发给全体成员</string>
     <string name="social_group_chat">群聊 · 发给全体成员</string>

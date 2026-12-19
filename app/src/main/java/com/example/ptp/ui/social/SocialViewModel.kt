@@ -32,6 +32,12 @@ class SocialViewModel(private val container: AppContainer) : ViewModel() {
         container.chatController.sendVoice(targetOf(conversationId), audio, durationMs)
     }
 
+    /** 局域网直连：本机作为群主 */
+    fun startAsHost() = container.chatController.startAsHost()
+
+    /** 局域网直连：连接群主 */
+    fun startAsClient(host: String) = container.chatController.startAsClient(host)
+
     /** 会话 id -> 协议 targetId：群聊用空串表示广播，私聊用成员 id */
     private fun targetOf(conversationId: String): String =
         if (conversationId == Conversation.GROUP_ID) "" else conversationId

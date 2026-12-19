@@ -1,6 +1,8 @@
 package com.example.ptp
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
 import com.example.ptp.data.SettingsStore
 import com.example.ptp.data.TransferStore
 import com.example.ptp.helper.P2pHelper
@@ -12,6 +14,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import java.io.File
+import java.net.Inet4Address
+import java.net.NetworkInterface
 
 /**
  * 应用级依赖容器：所有需要的单例都在这里创建，ViewModel 通过 MyApp.container 取用。
@@ -52,4 +56,33 @@ class AppContainer(context: Context) {
 
     /** 语音消息保存目录 */
     fun voiceDir(): File = File(receivedDir(), "chat_voice")
+
+    /** 虚拟/真实 Wi-Fi 网卡（wlan0）对应的 Network，用于聊天 socket 绑定，避免走 eth0 NAT */
+    fun wlanNetwork(): Network? {
+        val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return null
+        return cm.allNetworks.firstOrNull { n ->
+            cm.getLinkProperties(n)?.interfaceName == "wlan0"
+        }
+    }
+
+    /** wlan0 的 IPv4 地址（无则返回 null） */
+    fun wlanIp(): String? {
+        runCatching {
+            NetworkInterface.getNetworkInterfaces().asSequence()
+                .forEach { nif ->
+                    if (nif.name == "wlan0" && nif.isUp) {
+                        nif.inetAddresses.asSequence()
+                            .filterIsInstance<Inet4Address>()
+                            .forEach { return it.hostAddress }
+                    }
+                }
+        }
+        return null
+    }
+
+    /** 把进程默认网络绑定到 wlan0（模拟器多网卡时，app 默认走 eth0 NAT，需强制走虚拟 Wi-Fi） */
+    fun bindProcessToWlan() {
+        val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+        wlanNetwork()?.let { runCatching { cm.bindProcessToNetwork(it) } }
+    }
 }
