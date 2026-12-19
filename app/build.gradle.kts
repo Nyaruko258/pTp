@@ -24,8 +24,8 @@ android {
         applicationId = "com.example.ptp"
         minSdk = 33
         targetSdk = 37
-        versionCode = 12
-        versionName = "4.1.1"
+        versionCode = 13
+        versionName = "4.1.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
