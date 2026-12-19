@@ -2,6 +2,7 @@ package com.example.ptp.ui.social
 
 import android.Manifest
 import android.os.Bundle
+import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -63,6 +64,19 @@ class ChatActivity : AppCompatActivity(R.layout.activity_chat) {
             if (text.isBlank()) return@setOnClickListener
             viewModel.sendText(conversationId, text)
             input.setText("")
+        }
+        // 软键盘「发送」键（IME action）同样触发发送，方便回车快捷发送
+        input.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEND) {
+                val text = input.text.toString()
+                if (text.isNotBlank()) {
+                    viewModel.sendText(conversationId, text)
+                    input.setText("")
+                }
+                true
+            } else {
+                false
+            }
         }
         voiceButton.setOnClickListener { toggleRecord() }
 

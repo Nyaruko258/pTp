@@ -22,6 +22,7 @@ class TransferViewModel(private val container: AppContainer) : ViewModel() {
     val logs: StateFlow<List<String>> = container.controller.logs
     val pairCode: StateFlow<String?> = container.controller.pairCode
     val paired: StateFlow<Boolean> = container.controller.paired
+    val demoMode: StateFlow<Boolean> = container.controller.demoMode
 
     private val _messages = Channel<String>(Channel.BUFFERED)
     val messages: Flow<String> = _messages.receiveAsFlow()
@@ -57,6 +58,17 @@ class TransferViewModel(private val container: AppContainer) : ViewModel() {
     fun disconnect() = container.controller.disconnect()
 
     fun confirmPairing() = container.controller.confirmPairing()
+
+    fun startDemo() = container.controller.startDemo()
+
+    fun stopDemo() = container.controller.stopDemo()
+
+    fun sendDemoFile() {
+        viewModelScope.launch {
+            val ok = container.controller.sendDemoFile()
+            _messages.send(if (ok) "示例文件已发送（回环接收）" else "示例文件发送失败")
+        }
+    }
 
     fun isConnected(): Boolean =
         container.controller.connection.value is ConnectionState.Connected

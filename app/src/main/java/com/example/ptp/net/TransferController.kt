@@ -88,7 +88,11 @@ class TransferController(
     private val _paired = MutableStateFlow(false)
     val paired: StateFlow<Boolean> = _paired.asStateFlow()
 
+    private val _demoMode = MutableStateFlow(false)
+    val demoMode: StateFlow<Boolean> = _demoMode.asStateFlow()
+
     private var transfer: P2pTransfer? = null
+    private var demoServer: P2pTransfer? = null
     private var connectedPeer: Peer? = null
     private var serviceRunning = false
 
@@ -139,6 +143,7 @@ class TransferController(
     fun disconnect() {
         container.p2pHelper.disconnect()
         container.chatController.disconnect()
+        stopDemo()
         cleanupConnection()
         container.peerStore.updateConnection(null)
         _connection.value = ConnectionState.Idle
@@ -147,6 +152,62 @@ class TransferController(
     /** 用户核对配对码后确认，双方都确认后启用加密 */
     fun confirmPairing() {
         transfer?.confirmPairing()
+        demoServer?.confirmPairing()
+    }
+
+    /** 单机演示模式：本机回环，一个进程同时扮演发送端与接收端，用于无第二台设备时演示收发全流程 */
+    fun startDemo() {
+        stopDemo()
+        _demoMode.value = true
+        connectedPeer = Peer("127.0.0.1", "演示对端")
+        _connection.value = ConnectionState.Connected(isGroupOwner = false, address = "127.0.0.1", peerName = "演示对端")
+        log("演示模式：本机回环，模拟发送端与接收端")
+
+        val dir = container.receivedDir().apply { mkdirs() }
+        demoServer = P2pTransfer(
+            scope = container.appScope,
+            saveDir = dir,
+            onLog = { m -> log("接收端：$m") },
+            onText = ::onTextReceived,
+            onFileReceived = { f, s, r -> onFileReceived(f, s, r) },
+            onReceiveProgress = { n, s, t -> updateActive(n, s, t, receiving = true) },
+            shouldAccept = { _, _ -> true },
+            onPairCode = { code -> _pairCode.value = code },
+            onPaired = { log("接收端传输已加密") }
+        ).also { it.startServer() }
+
+        val client = ensureTransfer()
+        // 等服务端监听就绪后再连本机，避免时序竞态
+        container.appScope.launch {
+            kotlinx.coroutines.delay(500)
+            client.connect("127.0.0.1")
+        }
+    }
+
+    fun stopDemo() {
+        demoServer?.close()
+        demoServer = null
+        _demoMode.value = false
+    }
+
+    /** 演示模式：生成并发送一个示例文件，走真实发送链路（回环接收后落盘） */
+    suspend fun sendDemoFile(): Boolean = withContext(Dispatchers.IO) {
+        val t = transfer ?: return@withContext false
+        if (!t.isConnected()) {
+            log("还没有连接，无法发送示例文件")
+            return@withContext false
+        }
+        val file = generateDemoFile()
+        val record = newRecord(file.name, file.length(), Direction.SEND)
+        container.transferStore.upsert(record)
+        log("开始发送 ${file.name}（${TransferPlanner.humanSize(file.length())}）")
+        val outcome = t.sendFile(file)
+        finishRecord(
+            record.id, outcome.ok, file.length(), null,
+            if (outcome.ok) null else "文件发送失败", outcome.resumedBytes
+        )
+        _active.value = null
+        outcome.ok
     }
 
     private fun onConnectionChanged(connection: com.example.ptp.`object`.P2pConnection?) {
@@ -326,6 +387,22 @@ class TransferController(
 
     fun clearLogs() {
         _logs.value = emptyList()
+    }
+
+    /** 生成一个固定内容的示例文件，用于演示模式下的文件发送 */
+    private fun generateDemoFile(): File {
+        val dir = File(context.cacheDir, "demo").apply { mkdirs() }
+        val file = File(dir, "演示文件.bin")
+        if (file.exists() && file.length() > 0) return file
+        file.outputStream().use { out ->
+            val buf = ByteArray(64 * 1024)
+            val rnd = java.util.Random(20261219)
+            repeat(32) {
+                rnd.nextBytes(buf)
+                out.write(buf)
+            }
+        }
+        return file
     }
 
     private fun copyToCache(uri: Uri): File? = runCatching {

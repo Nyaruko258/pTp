@@ -40,6 +40,30 @@
         android:text="@string/status_idle"
         android:textStyle="bold" />
 
+    <!-- 演示模式操作 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_sm"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/demoMode"
+            style="@style/Widget.PTp.Button.Outline"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/demo_start" />
+
+        <Button
+            android:id="@+id/sendDemoFile"
+            style="@style/Widget.PTp.Button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_sm"
+            android:text="@string/send_demo_file"
+            android:visibility="gone" />
+    </LinearLayout>
+
     <!-- 配对码面板 -->
     <LinearLayout
         android:id="@+id/pairPanel"

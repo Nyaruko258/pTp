@@ -30,6 +30,9 @@
     <string name="pick_file">选择文件发送（支持多选 · 断点续传）</string>
     <string name="send_clipboard">发送剪贴板文本</string>
     <string name="transfer_log">传输日志</string>
+    <string name="demo_start">演示模式</string>
+    <string name="demo_stop">退出演示</string>
+    <string name="send_demo_file">发送示例文件</string>
 
     <!-- 历史 -->
     <string name="history_title">传输历史</string>

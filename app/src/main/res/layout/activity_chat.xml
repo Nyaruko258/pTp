@@ -53,6 +53,7 @@
             android:background="@drawable/bg_input"
             android:hint="@string/social_input_hint"
             android:importantForAutofill="no"
+            android:imeOptions="actionSend"
             android:inputType="text"
             android:padding="@dimen/space_md"
             android:textColor="@color/text_primary"

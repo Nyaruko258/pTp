@@ -55,6 +55,8 @@ class TransferActivity : AppCompatActivity(R.layout.activity_transfer) {
     private lateinit var logScroll: ScrollView
     private lateinit var pairPanel: View
     private lateinit var pairCodeView: TextView
+    private lateinit var demoModeButton: Button
+    private lateinit var sendDemoFileButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -67,9 +69,16 @@ class TransferActivity : AppCompatActivity(R.layout.activity_transfer) {
         logScroll = findViewById(R.id.logScroll)
         pairPanel = findViewById(R.id.pairPanel)
         pairCodeView = findViewById(R.id.pairCode)
+        demoModeButton = findViewById(R.id.demoMode)
+        sendDemoFileButton = findViewById(R.id.sendDemoFile)
 
         findViewById<Button>(R.id.back).setOnClickListener { finish() }
         findViewById<Button>(R.id.confirmPair).setOnClickListener { viewModel.confirmPairing() }
+
+        demoModeButton.setOnClickListener {
+            if (viewModel.demoMode.value) viewModel.stopDemo() else viewModel.startDemo()
+        }
+        sendDemoFileButton.setOnClickListener { viewModel.sendDemoFile() }
 
         findViewById<Button>(R.id.sendMessage).setOnClickListener {
             val text = input.text.toString()
@@ -172,6 +181,12 @@ class TransferActivity : AppCompatActivity(R.layout.activity_transfer) {
                 launch {
                     viewModel.paired.collect { paired ->
                         if (paired) pairPanel.visibility = View.GONE
+                    }
+                }
+                launch {
+                    viewModel.demoMode.collect { demo ->
+                        demoModeButton.text = if (demo) getString(R.string.demo_stop) else getString(R.string.demo_start)
+                        sendDemoFileButton.visibility = if (demo) View.VISIBLE else View.GONE
                     }
                 }
             }
